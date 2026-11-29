@@ -15,7 +15,7 @@
  *   A pool can't be retained or autoreleased: it's released by the thread which
  *   initialized it, while it's that thread's current pool.
  * - An object which can't change, which is an NXString (but not an NXMutableString), an
- *   NXNumber, an NXDate or NXNull, can be used by any number of threads at once.
+ *   NXNumber, an NXDate, an NXColor or NXNull, can be used by any number of threads at once.
  * - An object which can change, which is an NXArray, an NXMap, an NXMutableString or an
  *   NXData, can be read by any number of threads at once, as long as none of them
  *   changes it. To change it, every other thread has to be kept out, by holding an
@@ -53,6 +53,7 @@
 @class NXArchive;
 @class NXArray;
 @class NXAutoreleasePool;
+@class NXColor;
 @class NXData;
 @class NXMap;
 @class NXDate;
@@ -86,6 +87,7 @@
 #include "NXString.h"
 #include "NXConstantString.h"
 #include "NXDate.h"
+#include "NXColor.h"
 #include "NXMutableString.h"
 #include "NXArray.h"
 #include "NXMap.h"

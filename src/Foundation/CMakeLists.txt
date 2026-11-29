@@ -7,6 +7,7 @@ add_library(${NAME} STATIC
     NXAtomic.m
     NXAutoreleasePool.m
     NXChange.m
+    NXColor.m
     NXConstantString.m
     NXCondition.m
     NXData.m
