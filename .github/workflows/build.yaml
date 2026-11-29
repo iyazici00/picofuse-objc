@@ -55,11 +55,19 @@ jobs:
 
             - name: Install packages (Linux)
               if: runner.os == 'Linux'
+              # Ubuntu's mirrors for x86 runners often refuse a package for a while, so
+              # it's tried again after a pause
               run: |
-                  sudo apt-get -o Acquire::Retries=5 update -qq
-                  sudo apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends \
-                      build-essential cmake pkgconf python3 gobjc libssl-dev libusb-1.0-0-dev \
-                      gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+                  for attempt in 1 2 3 4 5; do
+                      sudo apt-get -o Acquire::Retries=5 update -qq &&
+                      sudo apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends \
+                          build-essential cmake pkgconf python3 gobjc libssl-dev libusb-1.0-0-dev \
+                          gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib &&
+                      exit 0
+                      echo "Attempt $attempt failed, trying again in a minute"
+                      sleep 60
+                  done
+                  exit 1
 
             - name: Install packages (Mac)
               if: runner.os == 'macOS'
