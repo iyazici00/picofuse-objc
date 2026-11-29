@@ -21,8 +21,16 @@
     return nil;
   }
 
+  NXSerialPort *port = [self alloc];
+  if (port == nil) {
+    sys_iostream_close(stream);
+    hw_gpio_deinit(tx);
+    hw_gpio_deinit(rx);
+    return nil;
+  }
+
   // The stream is closed if this fails
-  NXSerialPort *port = [[[self alloc] initWithStream:stream] autorelease];
+  port = [[port initWithStream:stream] autorelease];
   if (port == nil) {
     hw_gpio_deinit(tx);
     hw_gpio_deinit(rx);
@@ -41,7 +49,14 @@
   if (stream == NULL) {
     return nil;
   }
-  return [[[self alloc] initWithStream:stream] autorelease];
+  NXSerialPort *port = [self alloc];
+  if (port == nil) {
+    sys_iostream_close(stream);
+    return nil;
+  }
+
+  // The stream is closed if this fails
+  return [[port initWithStream:stream] autorelease];
 }
 
 - (BOOL)flushWithTimeout:(NXDuration)timeout {

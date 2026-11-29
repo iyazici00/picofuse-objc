@@ -32,7 +32,8 @@
  * Only streams which say when they can be read or written can be attached: a
  * NXSerialPort, and the standard input and output when they're a Pico's UART or a
  * host's terminal, but not RTT or USB. The stream is retained, and has to stay open
- * while it's attached.
+ * while it's attached. A stream can only be attached by one source at a time, which
+ * includes the standard input or output of another NXStream.
  *
  * \headerfile NXStreamSource.h Application/Application.h
  */
@@ -44,6 +45,8 @@
   SEL _writable;         ///< Has the stream as its argument, or NULL
   void *_device;         ///< The HID device while it's attached, or NULL
   uintptr_t _attachment; ///< Which attachment it's in, which its HID events carry
+  void *_attached;       ///< picofuse's stream while it's attached, or NULL
+  NXStreamSource *_next; ///< The next attached source, not retained
 }
 
 /**

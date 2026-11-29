@@ -9,6 +9,10 @@
 // from one before, or from another source which had the same HID device, are ignored
 static uintptr_t attachments = 0;
 
+// The sources which are attached, as picofuse's stream has only one callback, so one
+// source at a time can attach it
+static NXStreamSource *sources = nil;
+
 // YES if a selector is NULL, or a method of the target which takes one object
 static BOOL takes_object(id target, SEL selector) {
   if (selector == NULL) {
@@ -80,9 +84,20 @@ static void send(id target, SEL selector, NXStream *stream) {
     sys_iostream_t *stream = [_stream stream];
     if (_device == NULL && stream != NULL) {
       @synchronized([NXStreamSource class]) {
-        _attachment = ++attachments;
+        BOOL taken = NO;
+        for (NXStreamSource *other = sources; other != nil; other = other->_next) {
+          taken = taken || other->_attached == stream;
+        }
+        if (!taken) {
+          _attachment = ++attachments;
+          _device = hid_register_iostream(hid, stream, (void *)_attachment);
+        }
+        if (_device != NULL) {
+          _attached = stream;
+          _next = sources;
+          sources = self;
+        }
       }
-      _device = hid_register_iostream(hid, stream, (void *)_attachment);
     }
     attached = _device != NULL;
   }
@@ -94,6 +109,17 @@ static void send(id target, SEL selector, NXStream *stream) {
     if (_device != NULL) {
       hid_deregister(hid, _device);
       _device = NULL;
+      @synchronized([NXStreamSource class]) {
+        NXStreamSource **link = &sources;
+        while (*link != nil && *link != self) {
+          link = &(*link)->_next;
+        }
+        if (*link == self) {
+          *link = _next;
+        }
+        _attached = NULL;
+        _next = nil;
+      }
     }
   }
 }
@@ -117,7 +143,8 @@ static void send(id target, SEL selector, NXStream *stream) {
   if ((events & sys_iostream_event_read) && _readable != NULL) {
     send(_target, _readable, _stream);
   }
-  if ((events & sys_iostream_event_write) && _writable != NULL) {
+  // The readable message can detach it, or close the stream
+  if ((events & sys_iostream_event_write) && _writable != NULL && [self ownsEvent:event]) {
     send(_target, _writable, _stream);
   }
   [self release];

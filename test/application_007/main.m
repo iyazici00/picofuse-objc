@@ -1,6 +1,7 @@
 // NXSerialPort and NXStreamSource. On a host, the port is a pseudo-terminal's, so
 // what's written to the other end is read, with a message when it can be, and what the
-// port writes arrives there. On a Pico, a UART's pins open and close, and RTT's standard
+// port writes arrives there. What's written before the port is attached is read too,
+// and a second source for the port isn't attached. On a Pico, a UART's pins open and close, and RTT's standard
 // input is detached when the application starts, as it doesn't say when it can be read.
 // For posix_openpt() and friends from glibc, before anything is included
 #if !defined(SYSTEM_NAME_PICO)
@@ -21,6 +22,7 @@
 @public
   NXSerialPort *port;
   NXStreamSource *source;
+  NXStreamSource *twin; // the port's too, on a host
   int other; // the other end, on a host
   NXMutableString *heard;
 }
@@ -36,7 +38,12 @@
   bytes[n] = '\0';
   @synchronized(self) {
     [heard appendCString:bytes];
-    if ([heard containsString:@"\n"]) {
+    if ([heard isEqual:@"hello\n"]) {
+#if !defined(SYSTEM_NAME_PICO)
+      // Written to the other end, once the port's attached
+      test_assert(write(other, "again\n", 6) == 6);
+#endif
+    } else if ([heard isEqual:@"hello\nagain\n"]) {
       [[NXApplication sharedApplication] terminateWithStatus:0];
     }
   }
@@ -49,8 +56,7 @@
 #else
   (void)application;
   test_assert([source isAttached]);
-  // Written to the other end, which the port reads
-  test_assert(write(other, "hello\n", 6) == 6);
+  test_assert(![twin isAttached]);
 #endif
 }
 @end
@@ -107,6 +113,17 @@ test_main(0) {
                                             writable:NULL] retain];
   test_assert(talker->source != nil && [talker->source stream] == talker->port);
   test_assert([application attachEventSource:talker->source]);
+
+  // A second source for the port isn't attached when the application starts
+  talker->twin = [[NXStreamSource sourceWithStream:talker->port
+                                            target:talker
+                                          readable:@selector(readable:)
+                                          writable:NULL] retain];
+  test_assert([application attachEventSource:talker->twin]);
+
+  // Written to the other end before the application starts, which the port reads once
+  // it's attached, though nothing more arrives
+  test_assert(write(talker->other, "hello\n", 6) == 6);
 #endif
 
   [application setDelegate:talker];
@@ -114,7 +131,7 @@ test_main(0) {
 
 #if !defined(SYSTEM_NAME_PICO)
   // What the other end wrote was read, with a message
-  test_assert([talker->heard isEqual:@"hello\n"]);
+  test_assert([talker->heard isEqual:@"hello\nagain\n"]);
   test_assert(![talker->source isAttached]);
 
   // What the port writes arrives at the other end. It's flushed once that's read it, as
@@ -134,6 +151,7 @@ test_main(0) {
   test_assert([talker->port flushWithTimeout:NXSecond]);
 
   [talker->source release];
+  [talker->twin release];
   [talker->port close];
   test_assert([talker->port isClosed]);
   [talker->port release];
