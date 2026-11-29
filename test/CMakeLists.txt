@@ -639,3 +639,34 @@ if(CMAKE_CROSSCOMPILING)
                 $<TARGET_FILE:application_004>)
     set_tests_properties(application_004 PROPERTIES RESOURCE_LOCK board)
 endif()
+
+# The examples, each built from its source against this build's frameworks, as it
+# isn't otherwise built until it's installed, so an example which doesn't build any
+# more fails the build. Each one is in a directory of examples/ of its own, and is linked
+# with the frameworks its CMakeLists.txt names with FRAMEWORKS. Installed, they're built
+# from the installation too, for a release (see .github/workflows/build.yaml). On a
+# host, helloworld runs.
+# They're found again, and each CMakeLists.txt read again, when either changes.
+file(GLOB _examples CONFIGURE_DEPENDS LIST_DIRECTORIES true
+     RELATIVE ${PROJECT_SOURCE_DIR}/examples ${PROJECT_SOURCE_DIR}/examples/*)
+foreach(_example IN LISTS _examples)
+    set(_dir ${PROJECT_SOURCE_DIR}/examples/${_example})
+    if(NOT EXISTS ${_dir}/main.m)
+        continue()
+    endif()
+    set(_libraries picofuse-objc-foundation picofuse-objc-application)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_dir}/CMakeLists.txt)
+    file(READ ${_dir}/CMakeLists.txt _cmake)
+    if(_cmake MATCHES "FRAMEWORKS([A-Za-z ]+)\\)")
+        string(REGEX MATCHALL "[A-Za-z]+" _frameworks "${CMAKE_MATCH_1}")
+        foreach(_framework IN LISTS _frameworks)
+            string(TOLOWER ${_framework} _framework)
+            list(APPEND _libraries picofuse-objc-${_framework})
+        endforeach()
+    endif()
+    objc_executable(example_${_example} ${_dir}/main.m LIBRARIES ${_libraries})
+endforeach()
+if(NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME example_helloworld COMMAND example_helloworld)
+    set_tests_properties(example_helloworld PROPERTIES PASS_REGULAR_EXPRESSION "Hello world")
+endif()
