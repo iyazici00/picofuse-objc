@@ -11,9 +11,9 @@
  * @ingroup Graphics
  *
  * It's the device's first connected screen, at its preferred size, which can be turned,
- * for a screen which is mounted turned. A LinuxInput for its touchscreen has a rotation
- * of its own, which needn't be the same: on a Raspberry Pi's DSI display turned 180,
- * its touchscreen isn't turned at all. Opening the device
+ * for a screen which is mounted turned. A LinuxInput for its touchscreen isn't turned
+ * with it: on a Raspberry Pi's DSI display turned 180, its touchscreen's points are the
+ * picture's already. Opening the device
  * needs read and write access to it, which the video group has. What was on the screen,
  * such as the console, is shown again when it's deallocated.
  *

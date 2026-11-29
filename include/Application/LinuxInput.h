@@ -15,7 +15,8 @@
  * While it's attached with -[NXApplication attachEventSource:], each key pressed,
  * repeating or released is an NXKeyEvent, and each finger pressed, moved or released
  * is an NXMoveEvent, in a slot of its own, at the device's own coordinates, which for
- * a Raspberry Pi's DSI touchscreen are its display's pixels. The device's read when
+ * a Raspberry Pi's DSI touchscreen are its display's pixels, even when the display's
+ * turned with DRMDisplay's rotation. The device's read when
  * it's ready, not polled, and the message is sent on any of the run loop's workers,
  * with the event as its argument.
  *
@@ -38,7 +39,6 @@
   id _target;      ///< Retained
   SEL _selector;   ///< Has an NXInputEvent as its argument
   void *_device;   ///< picofuse's evdev HID device while it's attached, or NULL
-  uint16_t _rotation; ///< Degrees its display's turned clockwise
 }
 
 /**
@@ -51,26 +51,6 @@
  * such as -input:.
  */
 + (LinuxInput *)inputWithPath:(NXString *)path target:(id)target selector:(SEL)selector;
-
-/**
- * @brief Returns an input for a touchscreen whose points are turned to match a picture
- * which is turned, as +inputWithPath:target:selector:.
- * @param rotation Degrees the picture is turned clockwise on the touchscreen - 0, 90,
- * 180 or 270 - as DRMDisplay takes it, which its points are turned back from, so
- * they're the picture's. It's the touchscreen's own, which needn't be its display's, as
- * its axes may run another way: on a Raspberry Pi's DSI display turned 180, it's 0. The
- * touchscreen's size, which turning it needs, is what it reports.
- * @return The input, or nil, including for another rotation.
- */
-+ (LinuxInput *)inputWithPath:(NXString *)path
-                     rotation:(uint16_t)rotation
-                       target:(id)target
-                     selector:(SEL)selector;
-
-/**
- * @brief Returns how its points are turned.
- */
-- (uint16_t)rotation;
 
 /**
  * @brief Returns the device's path.

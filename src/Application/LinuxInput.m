@@ -11,15 +11,7 @@
 @implementation LinuxInput
 
 + (LinuxInput *)inputWithPath:(NXString *)path target:(id)target selector:(SEL)selector {
-  return [self inputWithPath:path rotation:0 target:target selector:selector];
-}
-
-+ (LinuxInput *)inputWithPath:(NXString *)path
-                     rotation:(uint16_t)rotation
-                       target:(id)target
-                     selector:(SEL)selector {
-  if (path == nil || target == nil || selector == NULL || NXMethodArguments(selector) != 1 ||
-      (rotation != 0 && rotation != 90 && rotation != 180 && rotation != 270)) {
+  if (path == nil || target == nil || selector == NULL || NXMethodArguments(selector) != 1) {
     return nil;
   }
   const char *types = object_getMethodTypes(target, selector);
@@ -29,7 +21,6 @@
   LinuxInput *input = [[[self alloc] init] autorelease];
   if (input != nil) {
     input->_path = [path copy];
-    input->_rotation = rotation;
     input->_target = [target retain];
     input->_selector = selector;
   }
@@ -46,9 +37,6 @@
   return _path;
 }
 
-- (uint16_t)rotation {
-  return _rotation;
-}
 
 - (BOOL)isAttached {
   BOOL attached;
@@ -72,8 +60,7 @@
   BOOL attached;
   @synchronized(self) {
     if (_device == NULL) {
-      hid_evdev_config_t config = {.rotation = _rotation};
-      _device = hid_register_evdev(hid, [_path cStr], &config, NULL);
+      _device = hid_register_evdev(hid, [_path cStr], NULL, NULL);
     }
     attached = _device != NULL;
   }
