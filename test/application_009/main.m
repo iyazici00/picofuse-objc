@@ -15,7 +15,7 @@
 #include <unistd.h>
 #endif
 
-#define EVENTS 6
+#define EVENTS 7 // four keys and three moves
 
 @interface Toucher : NXObject <NXApplicationDelegate> {
 @public
@@ -146,9 +146,11 @@ test_main(0) {
   test_assert([a isKindOfClass:[NXKeyEvent class]] && [a keycode] == KEYCODE_A && [a isPressed]);
   test_assert(([a modifiers] & NXKeyModifierShift) != 0);
   test_assert([[events objectAtIndex:2] isReleased]);
-  NXMoveEvent *began = [events objectAtIndex:3];
-  NXMoveEvent *moved = [events objectAtIndex:4];
-  NXMoveEvent *ended = [events objectAtIndex:5];
+  test_assert([[events objectAtIndex:3] keycode] == KEYCODE_LEFTSHIFT);
+  test_assert([[events objectAtIndex:3] isReleased]);
+  NXMoveEvent *began = [events objectAtIndex:4];
+  NXMoveEvent *moved = [events objectAtIndex:5];
+  NXMoveEvent *ended = [events objectAtIndex:6];
   test_assert([began isKindOfClass:[NXMoveEvent class]] && [began phase] == NXMovePhaseBegan);
   test_assert([began point].x == 100 && [began point].y == 200 && [began slot] == 0);
   test_assert([moved phase] == NXMovePhaseMoved && [moved point].x == 110);

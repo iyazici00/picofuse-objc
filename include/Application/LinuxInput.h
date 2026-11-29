@@ -38,6 +38,7 @@
   id _target;      ///< Retained
   SEL _selector;   ///< Has an NXInputEvent as its argument
   void *_device;   ///< picofuse's evdev HID device while it's attached, or NULL
+  uint16_t _rotation; ///< Degrees its display's turned clockwise
 }
 
 /**
@@ -50,6 +51,25 @@
  * such as -input:.
  */
 + (LinuxInput *)inputWithPath:(NXString *)path target:(id)target selector:(SEL)selector;
+
+/**
+ * @brief Returns an input for a touchscreen whose points are turned, so they're its
+ * display's picture's, as +inputWithPath:target:selector:.
+ * @param rotation Degrees its points are turned clockwise - 0, 90, 180 or 270. It's the
+ * touchscreen's own, which needn't be its display's, as its axes may run another way:
+ * on a Raspberry Pi's DSI display turned 180, it's 0. The touchscreen's size, which
+ * turning it needs, is what it reports.
+ * @return The input, or nil, including for another rotation.
+ */
++ (LinuxInput *)inputWithPath:(NXString *)path
+                     rotation:(uint16_t)rotation
+                       target:(id)target
+                     selector:(SEL)selector;
+
+/**
+ * @brief Returns how its points are turned.
+ */
+- (uint16_t)rotation;
 
 /**
  * @brief Returns the device's path.
