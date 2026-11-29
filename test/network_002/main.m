@@ -1,6 +1,7 @@
 // NXNetworkInterface as an access point: the name and password it needs; started,
 // when it has an address, and can't scan; stopped, when it scans again. Only on a
-// Pico with Wi-Fi: on a Mac, there's no radio, and on Linux, it can't be one.
+// Pico with Wi-Fi: on a Mac, there's no radio, and on Linux, it can't be one, so
+// it's refused, and it scans as a client.
 #include "../../src/Application/NXApplication+Private.h"
 #include <Network/Network.h>
 #include <picofuse/hw.h>
@@ -62,13 +63,10 @@ test_main(0) {
   test_assert(![wifi startAccessPointWithName:@"network_002" password:@"short"]);
   test_assert(![wifi isAccessPoint]);
 #if !defined(SYSTEM_NAME_PICO)
+  // Not on Linux: refused, and still a client, which scans
   test_assert(![wifi startAccessPointWithName:@"network_002" password:@"network_002"]);
   test_assert(![wifi isAccessPoint]);
-  [pool release];
-  hw_exit();
-  return;
-#endif
-
+#else
   // An access point, which has its own address, and can't scan or join
   test_assert([wifi startAccessPointWithName:@"network_002" password:@"network_002"]);
   test_assert([wifi isAccessPoint]);
@@ -83,6 +81,7 @@ test_main(0) {
   // A client again, which scans
   test_assert([wifi stopAccessPoint]);
   test_assert(![wifi isAccessPoint]);
+#endif
   Scanner *scanner = [[Scanner new] autorelease];
   scanner->wifi = wifi;
   test_assert([wifi setTarget:scanner selector:@selector(network:)]);

@@ -16,8 +16,9 @@
  * sets its country for as long as the program runs. There's none on a Mac, where the
  * system manages Wi-Fi and these return nil, and an application uses the system's
  * network as it is. On Linux, it's NetworkManager's Wi-Fi device, if there is one,
- * whose country is the system's; scanning and joining need polkit's permission (see
- * picofuse's README).
+ * whose country is the system's. Joining, and a fresh scan, need polkit's
+ * permission (see picofuse's README); without it, a scan reports the networks
+ * NetworkManager found last, so a scan which succeeds may not be a fresh one.
  *
  * \code
  * NXNetworkInterface *wifi = [NXNetworkInterface defaultWithCountryCode:@"GB"];
