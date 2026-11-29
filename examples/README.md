@@ -4,11 +4,12 @@ Small programs using the Application framework, built against an installation of
 
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |
+| [blink](blink) | Blinks the board's LED until it's interrupted | No LED | Yes, as root, with an `ACT` or `led0` LED, such as a Raspberry Pi | Yes, every 250ms, until it's turned off |
 | [helloworld](helloworld) | Prints "Hello world", then quits | Yes | Yes | Yes |
 | [temperature](temperature) | Prints the temperature whenever it changes | No sensor | Yes, with a thermal zone or hwmon sensor | Yes, the chip's own sensor, at a 1 second interval |
 | [userbutton](userbutton) | Prints when the user button is pressed or released | No button | No button | Only boards with a button, such as the Presto and the Pimoroni LiPo |
 
-Where there's no sensor or button, the example prints that and quits with status 1.
+Where there's no LED, sensor or button, the example prints that and quits with status 1. blink's `--interval`, `-i` is how long the LED is on, and off, for, such as `100ms`, which is 250ms by default.
 
 ## Building
 
