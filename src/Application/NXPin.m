@@ -189,9 +189,9 @@ static uint16_t attachments = 0;
       if (_userButton) {
         _device = hid_register_user_button(hid, _attachment, NULL);
       } else if (_pull == NXPinPullUp) {
-        _device = hid_register_gpio_pullup(hid, _bank, _pin, _attachment, NULL);
+        _device = hid_register_gpio_pullup(hid, _bank, _pin, _attachment, false, NULL);
       } else if (_pull == NXPinPullDown) {
-        _device = hid_register_gpio_pulldown(hid, _bank, _pin, _attachment, NULL);
+        _device = hid_register_gpio_pulldown(hid, _bank, _pin, _attachment, false, NULL);
       } else {
         _device = hid_register_gpio_input(hid, _bank, _pin, _attachment, NULL);
       }
