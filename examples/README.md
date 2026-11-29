@@ -5,7 +5,7 @@ Small programs using the Application framework, and the Graphics framework for b
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |
 | [blink](blink) | Blinks the board's LED until it's interrupted | No LED | Yes, with an `ACT` or `led0` LED, such as a Raspberry Pi, as root or with [a udev rule](#leds-on-linux) | Yes, every 250ms, until it's turned off |
-| [bounce](bounce) | Bounces a square around a display until it's interrupted | Yes, in a window | Yes, in a window, or on the whole screen without a window system | A Pimoroni Pico Display Pack |
+| [bounce](bounce) | Bounces a square around a display until it's interrupted. In a window, a click moves it, and Escape or closing the window quits | Yes, in a window | Yes, in a window, or on the whole screen without a window system | A Pimoroni Pico Display Pack |
 | [helloworld](helloworld) | Prints "Hello world", then quits | Yes | Yes | Yes |
 | [temperature](temperature) | Prints the temperature whenever it changes | No sensor | Yes, with a thermal zone or hwmon sensor | Yes, the chip's own sensor, at a 1 second interval |
 | [userbutton](userbutton) | Prints when the user button is pressed or released | No button | No button | Only boards with a button, such as the Presto and the Pimoroni LiPo |

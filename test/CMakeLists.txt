@@ -580,6 +580,13 @@ objc_test(graphics_001
     LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-graphics
 )
 
+# SDLInput: keys and the mouse on a hidden SDL window as NXKeyEvents and NXMoveEvents,
+# and quitting, where there's SDL
+objc_test(graphics_002
+    graphics_002/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-graphics
+)
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.

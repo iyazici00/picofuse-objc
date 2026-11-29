@@ -6,6 +6,7 @@ add_library(${NAME} STATIC
     NXGraphicsContext.m
     NXDisplay.m
     SDLDisplay.m
+    SDLInput.m
     DRMDisplay.m
     PimoroniDisplayPack.m
     PimoroniInkyPack.m
