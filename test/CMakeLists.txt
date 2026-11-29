@@ -647,7 +647,8 @@ endif()
 # with the frameworks its CMakeLists.txt names with FRAMEWORKS. Installed, they're built
 # from the installation too, for a release (see .github/workflows/build.yaml). On a
 # host, helloworld runs. Each is built in examples/ of the build directory, by its own
-# name, such as build/examples/bounce.
+# name, such as build/examples/bounce. One with a definitions.cmake is compiled with
+# the EXAMPLE_DEFINITIONS it sets, such as bounce's display (BOUNCE_DISPLAY).
 # They're found again, and each CMakeLists.txt read again, when either changes.
 file(GLOB _examples CONFIGURE_DEPENDS LIST_DIRECTORIES true
      RELATIVE ${PROJECT_SOURCE_DIR}/examples ${PROJECT_SOURCE_DIR}/examples/*)
@@ -670,6 +671,13 @@ foreach(_example IN LISTS _examples)
     set_target_properties(example_${_example} PROPERTIES
         OUTPUT_NAME ${_example}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/examples)
+    # Its compile definitions, from a definitions.cmake of its own, if it has one
+    if(EXISTS ${_dir}/definitions.cmake)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_dir}/definitions.cmake)
+        unset(EXAMPLE_DEFINITIONS)
+        include(${_dir}/definitions.cmake)
+        target_compile_definitions(example_${_example} PRIVATE ${EXAMPLE_DEFINITIONS})
+    endif()
 endforeach()
 if(NOT CMAKE_CROSSCOMPILING)
     add_test(NAME example_helloworld COMMAND example_helloworld)

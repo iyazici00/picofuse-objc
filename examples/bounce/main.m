@@ -1,8 +1,9 @@
-// Bounces a square around a display until it's interrupted: a window on a Mac or Linux,
-// or the whole screen on Linux without a window system, or on a board, a Pimoroni
-// Presto, at 480x480 and 200 MHz, whose touchscreen drags it, or else a Pimoroni
-// Pico Display Pack. Only the square's old and new places are drawn each time it moves, and on
-// a Display Pack, its LED changes color each time the square bounces. In a window,
+// Bounces a square around a display until it's interrupted, the one it's built for
+// (BOUNCE_DISPLAY in CMake, or make): a window on a Mac or Linux (sdl), the whole
+// screen on Linux without a window system (drm), a Pimoroni Presto at 480x480 and
+// 200 MHz, whose touchscreen drags it (presto), or a Pimoroni Pico Display Pack
+// (displaypack). Only the square's old and new places are drawn each time it moves, and
+// on a Display Pack, its LED changes color each time the square bounces. In a window,
 // clicking or dragging moves the square to the pointer, and it stays there until two
 // seconds after it's let go, and Escape, or closing the window, quits. On Linux,
 // --input names an input device, such as a touchscreen or a mouse, which does the
@@ -58,16 +59,21 @@
   [super dealloc];
 }
 
-// The display for where it runs, which is all that's linked: a window, or else the
-// whole screen, turned
+// The display it's built for, which is all that's linked
 + (NXDisplay *)displayWithRotation:(uint16_t)rotation {
-#if defined(SYSTEM_NAME_PICO)
+#if BOUNCE_DISPLAY_SDL
   (void)rotation;
-  NXDisplay *presto = [PimoroniPresto prestoWithSize:480 rotation:0 clock:PimoroniPrestoClock200MHz];
-  return presto != nil ? presto : [PimoroniDisplayPack displayPack];
+  return [SDLDisplay displayWithTitle:@"bounce" size:NXMakeSize(320, 240)];
+#elif BOUNCE_DISPLAY_DRM
+  return [DRMDisplay displayWithDevice:nil rotation:rotation];
+#elif BOUNCE_DISPLAY_PRESTO
+  (void)rotation;
+  return [PimoroniPresto prestoWithSize:480 rotation:0 clock:PimoroniPrestoClock200MHz];
+#elif BOUNCE_DISPLAY_DISPLAYPACK
+  (void)rotation;
+  return [PimoroniDisplayPack displayPack];
 #else
-  NXDisplay *display = [SDLDisplay displayWithTitle:@"bounce" size:NXMakeSize(320, 240)];
-  return display != nil ? display : [DRMDisplay displayWithDevice:nil rotation:rotation];
+#error "BOUNCE_DISPLAY isn't sdl, drm, presto or displaypack"
 #endif
 }
 
@@ -81,15 +87,13 @@
     return;
   }
   [_display setDelegate:self];
-#if defined(SYSTEM_NAME_PICO)
-  if ([_display isKindOfClass:[PimoroniDisplayPack class]]) {
-    _light = [[(PimoroniDisplayPack *)_display light] retain];
-  } else if ([_display isKindOfClass:[PimoroniPresto class]]) {
-    // A Presto's touchscreen, which drags it like a mouse
-    _input = [[(PimoroniPresto *)_display touchWithTarget:self selector:@selector(input:)] retain];
-    if (_input != nil && ![application attachEventSource:_input]) {
-      NXLog(@"The touchscreen can't be read");
-    }
+#if BOUNCE_DISPLAY_DISPLAYPACK
+  _light = [[(PimoroniDisplayPack *)_display light] retain];
+#elif BOUNCE_DISPLAY_PRESTO
+  // Its touchscreen, which drags it like a mouse
+  _input = [[(PimoroniPresto *)_display touchWithTarget:self selector:@selector(input:)] retain];
+  if (_input != nil && ![application attachEventSource:_input]) {
+    NXLog(@"The touchscreen can't be read");
   }
 #else
   // A Linux input device, if it's named, or else the window's
@@ -100,9 +104,12 @@
     [input setPointerSpeed:[[[application flags] objectForKey:@"pointer-speed"] float32Value]];
     [input setExclusive:YES];
     _input = [input retain];
-  } else if ([_display isKindOfClass:[SDLDisplay class]]) {
+  }
+#if BOUNCE_DISPLAY_SDL
+  else {
     _input = [[SDLInput inputWithTarget:self selector:@selector(input:)] retain];
   }
+#endif
   if (([device length] > 0 && _input == nil) ||
       (_input != nil && ![application attachEventSource:_input])) {
     NXLog(@"Input %@ can't be read", [device length] > 0 ? device : @"from the window");
