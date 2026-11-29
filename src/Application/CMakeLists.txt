@@ -5,6 +5,8 @@ add_library(${NAME} STATIC
     NXApplicationMain.m
     NXPin.m
     NXAnalogInput.m
+    NXSerialPort.m
+    NXStreamSource.m
     NXRunLoop.m
     NXTimer.m
 )
