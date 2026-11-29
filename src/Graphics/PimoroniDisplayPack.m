@@ -1,3 +1,4 @@
+#include "../Application/NXLight+Private.h"
 #include <Graphics/Graphics.h>
 #include <picofuse/dev/pimoroni/picodisplay.h>
 
@@ -16,6 +17,14 @@
   dev_picodisplay_t *pack = dev_picodisplay_init(rotation);
   _pack = pack;
   return [super initWithDisplay:dev_picodisplay_display(pack)];
+}
+
+- (NXLight *)light {
+  return [NXLight lightWithLED:dev_picodisplay_led(_pack) owner:self count:1];
+}
+
+- (NXLight *)backlight {
+  return [NXLight lightWithLED:dev_picodisplay_backlight(_pack) owner:self count:1];
 }
 
 - (void)deinitDisplay:(pix_display_t *)display {

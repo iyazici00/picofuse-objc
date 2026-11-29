@@ -10,9 +10,11 @@
 #if defined(SYSTEM_NAME_PICO)
 #define OUTPUT_PIN 2
 #define INPUT_PIN 3
+#define RGB_PIN 6 // and 7 and 8, a Pimoroni Pico Display Pack's LED
 #else
 #define OUTPUT_PIN 17
 #define INPUT_PIN 27
+#define RGB_PIN 12 // and 13 and 14
 #endif
 
 // The run loop polls picofuse's hardware, which blinks lights, once it's told to, as
@@ -114,6 +116,35 @@ test_main(0) {
   test_assert([NXLight neopixelWithPin:OUTPUT_PIN count:0] == nil);
   test_assert([NXLight deviceWithName:nil] == nil);
   test_assert([NXLight deviceWithName:@"nothing"] == nil);
+  test_assert([NXLight rgbWithRedPin:RGB_PIN greenPin:RGB_PIN bluePin:RGB_PIN + 1
+                            inverted:NO] == nil);
+
+  // An RGB LED on three PWM pins, where they can be, which is a Pimoroni Pico Display
+  // Pack's on a Pico: red, green and blue, dimmed, and white, and its pins are free
+  // again once it's released
+  NXLight *rgb = OWNED([NXLight rgbWithRedPin:RGB_PIN greenPin:RGB_PIN + 1
+                                      bluePin:RGB_PIN + 2 inverted:YES]);
+  sys_printf("[application_008] %s RGB LED\n", rgb != nil ? "an" : "no");
+#if defined(SYSTEM_NAME_PICO)
+  test_assert(rgb != nil && [rgb count] == 1);
+#endif
+  if (rgb != nil) {
+    test_assert([NXLight pwmWithPin:RGB_PIN] == nil); // its pin's in use
+    NXArray *colors = [NXArray arrayWithObjects:[NXColor redColor], [NXColor greenColor],
+                                                [NXColor blueColor], nil];
+    for (NXColor *color in colors) {
+      [rgb setColor:color];
+      sys_sleep_ms(150);
+    }
+    [rgb setBrightness:0.2f];
+    sys_sleep_ms(150);
+    [rgb setBoolValue:YES];
+    sys_sleep_ms(150);
+    [rgb clear];
+    [rgb release];
+    NXLight *again = [NXLight pwmWithPin:RGB_PIN];
+    test_assert(again != nil);
+  }
 
   // The board's own LED, where there's one
   NXLight *board = [NXLight default];

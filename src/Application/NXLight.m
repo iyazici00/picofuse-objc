@@ -1,5 +1,9 @@
+#include "NXLight+Private.h"
 #include <Application/Application.h>
 #include <picofuse/hw.h>
+
+// An RGB LED's PWM period: 1 kHz, which doesn't flicker
+#define NXLIGHT_RGB_PERIOD_NS 1000000u
 
 ///////////////////////////////////////////////////////////////////////////////
 // PRIVATE METHODS
@@ -21,8 +25,19 @@ static uint32_t milliseconds(NXDuration interval) {
   return ms > UINT32_MAX ? UINT32_MAX : (uint32_t)ms;
 }
 
-@interface NXLight (Private)
-+ (NXLight *)lightWithLED:(hw_led_t *)led gpio:(hw_gpio_t *)gpio pwm:(hw_pwm_t *)pwm count:(uint8_t)count;
+// Releases the PWMs, then their pins, which can be NULL
+static void release_pins(hw_gpio_t *const gpio[3], hw_pwm_t *const pwm[3]) {
+  for (int i = 0; i < 3; i++) {
+    hw_pwm_deinit(pwm[i]);
+    hw_gpio_deinit(gpio[i]);
+  }
+}
+
+@interface NXLight (Made)
++ (NXLight *)lightWithLED:(hw_led_t *)led
+                    gpios:(hw_gpio_t *const[3])gpio
+                     pwms:(hw_pwm_t *const[3])pwm
+                    count:(uint8_t)count;
 @end
 
 @implementation NXLight
@@ -33,7 +48,7 @@ static uint32_t milliseconds(NXDuration interval) {
 + (NXLight *)default {
   uint8_t count = 0;
   hw_led_gpio_default(NULL, &count);
-  return [self lightWithLED:hw_led_init_default() gpio:NULL pwm:NULL count:count];
+  return [self lightWithLED:hw_led_init_default() gpios:NULL pwms:NULL count:count];
 }
 
 + (NXLight *)binaryWithPin:(uint8_t)pin {
@@ -41,7 +56,10 @@ static uint32_t milliseconds(NXDuration interval) {
   if (gpio == NULL) {
     return nil;
   }
-  return [self lightWithLED:hw_led_init_gpio(gpio) gpio:gpio pwm:NULL count:1];
+  return [self lightWithLED:hw_led_init_gpio(gpio)
+                       gpios:(hw_gpio_t *[3]){gpio}
+                        pwms:NULL
+                       count:1];
 }
 
 + (NXLight *)pwmWithPin:(uint8_t)pin {
@@ -54,7 +72,37 @@ static uint32_t milliseconds(NXDuration interval) {
     hw_gpio_deinit(gpio);
     return nil;
   }
-  return [self lightWithLED:hw_led_init_pwm(pwm) gpio:gpio pwm:pwm count:1];
+  return [self lightWithLED:hw_led_init_pwm(pwm)
+                       gpios:(hw_gpio_t *[3]){gpio}
+                        pwms:(hw_pwm_t *[3]){pwm}
+                       count:1];
+}
+
+// Each pin starts off, and the LED holds it off as it starts
++ (NXLight *)rgbWithRedPin:(uint8_t)red
+                  greenPin:(uint8_t)green
+                   bluePin:(uint8_t)blue
+                  inverted:(BOOL)inverted {
+  if (red == green || green == blue || red == blue) {
+    return nil;
+  }
+  const uint8_t pins[3] = {red, green, blue};
+  hw_gpio_t *gpio[3] = {NULL};
+  hw_pwm_t *pwm[3] = {NULL};
+  hw_pwm_config_t config = {
+      .period_ns = NXLIGHT_RGB_PERIOD_NS, .duty_percent = inverted ? 100.0f : 0.0f, .enabled = true};
+  for (int i = 0; i < 3; i++) {
+    gpio[i] = hw_gpio_init(0, pins[i], hw_gpio_pwm);
+    pwm[i] = gpio[i] == NULL ? NULL : hw_pwm_init(gpio[i], NULL, NULL, &config);
+    if (pwm[i] == NULL) {
+      release_pins(gpio, pwm);
+      return nil;
+    }
+  }
+  return [self lightWithLED:hw_led_init_rgb(pwm[0], pwm[1], pwm[2], inverted)
+                       gpios:gpio
+                        pwms:pwm
+                       count:1];
 }
 
 + (NXLight *)neopixelWithPin:(uint8_t)pin count:(uint8_t)count {
@@ -65,26 +113,26 @@ static uint32_t milliseconds(NXDuration interval) {
   if (gpio == NULL) {
     return nil;
   }
-  return [self lightWithLED:hw_led_init_neopixel(gpio, count) gpio:gpio pwm:NULL count:count];
+  return [self lightWithLED:hw_led_init_neopixel(gpio, count)
+                       gpios:(hw_gpio_t *[3]){gpio}
+                        pwms:NULL
+                       count:count];
 }
 
 + (NXLight *)deviceWithName:(NXString *)name {
   if (name == nil) {
     return nil;
   }
-  return [self lightWithLED:hw_led_init_device([name cStr]) gpio:NULL pwm:NULL count:1];
+  return [self lightWithLED:hw_led_init_device([name cStr]) gpios:NULL pwms:NULL count:1];
 }
 
-// The LED goes first, as it uses the PWM and the pin
+// The LED goes first, as it uses the PWMs and the pins, unless it's its owner's
 - (void)dealloc {
-  if (_led != NULL) {
+  if (_owner != nil) {
+    [_owner release];
+  } else {
     hw_led_deinit(_led);
-  }
-  if (_pwm != NULL) {
-    hw_pwm_deinit(_pwm);
-  }
-  if (_gpio != NULL) {
-    hw_gpio_deinit(_gpio);
+    release_pins((hw_gpio_t **)_gpio, (hw_pwm_t **)_pwm);
   }
   [super dealloc];
 }
@@ -145,28 +193,49 @@ static uint32_t milliseconds(NXDuration interval) {
 
 @end
 
-@implementation NXLight (Private)
+@implementation NXLight (Made)
 
-// A light for an LED, or nil if there's none, when the PWM and pin are released
-+ (NXLight *)lightWithLED:(hw_led_t *)led gpio:(hw_gpio_t *)gpio pwm:(hw_pwm_t *)pwm count:(uint8_t)count {
+// A light for an LED which it made, which is off, or nil if there's none, when its
+// PWMs and pins, either of which can be NULL, are released
++ (NXLight *)lightWithLED:(hw_led_t *)led
+                    gpios:(hw_gpio_t *const[3])gpio
+                     pwms:(hw_pwm_t *const[3])pwm
+                    count:(uint8_t)count {
+  hw_gpio_t *const none_gpio[3] = {NULL};
+  hw_pwm_t *const none_pwm[3] = {NULL};
+  gpio = gpio == NULL ? none_gpio : gpio;
+  pwm = pwm == NULL ? none_pwm : pwm;
   NXLight *light = led == NULL ? nil : [[[self alloc] init] autorelease];
   if (light == nil) {
-    if (led != NULL) {
-      hw_led_deinit(led);
-    }
-    if (pwm != NULL) {
-      hw_pwm_deinit(pwm);
-    }
-    if (gpio != NULL) {
-      hw_gpio_deinit(gpio);
-    }
+    hw_led_deinit(led);
+    release_pins(gpio, pwm);
     return nil;
   }
   light->_led = led;
-  light->_gpio = gpio;
-  light->_pwm = pwm;
+  for (int i = 0; i < 3; i++) {
+    light->_gpio[i] = gpio[i];
+    light->_pwm[i] = pwm[i];
+  }
   light->_count = count == 0 ? 1 : count;
   hw_led_clear(led);
+  return light;
+}
+
+@end
+
+@implementation NXLight (Private)
+
+// A light for its owner's LED, as it is
++ (NXLight *)lightWithLED:(hw_led_t *)led owner:(id)owner count:(uint8_t)count {
+  if (led == NULL || owner == nil) {
+    return nil;
+  }
+  NXLight *light = [[[self alloc] init] autorelease];
+  if (light != nil) {
+    light->_led = led;
+    light->_owner = [owner retain];
+    light->_count = count == 0 ? 1 : count;
+  }
   return light;
 }
 
