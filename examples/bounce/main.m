@@ -136,7 +136,8 @@
     }
     return;
   }
-  if ([event isKindOfClass:[NXMoveEvent class]]) {
+  if ([event isKindOfClass:[NXMoveEvent class]] &&
+      [(NXMoveEvent *)event phase] != NXMovePhaseHover) {
     NXMoveEvent *move = (NXMoveEvent *)event;
     _held = [move phase] != NXMovePhaseEnded;
     if (!_held) {

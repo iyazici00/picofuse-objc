@@ -14,7 +14,8 @@
  *
  * While it's attached with -[NXApplication attachEventSource:], each key pressed,
  * repeating or released is an NXKeyEvent, and each finger pressed, moved or released
- * is an NXMoveEvent, in a slot of its own, at the device's own coordinates, which for
+ * is an NXMoveEvent, in a slot of its own, and a mouse is one in slot 0, which hovers
+ * when it's moved with its left button up, at the device's own coordinates, which for
  * a Raspberry Pi's DSI touchscreen are its display's pixels, even when the display's
  * turned with DRMDisplay's rotation. The device's read when
  * it's ready, not polled, and the message is sent on any of the run loop's workers,

@@ -89,7 +89,8 @@ static NXKeyModifiers modifiers(hid_state_t state) {
     move->_point = NXMakePoint(touch->point.x, touch->point.y);
     move->_slot = touch->slot;
     // A move can be marked pressed too, so it's repeat which says it moved
-    move->_phase = (touch->state & hid_state_off)      ? NXMovePhaseEnded
+    move->_phase = (touch->state & hid_state_hover)    ? NXMovePhaseHover
+                   : (touch->state & hid_state_off)    ? NXMovePhaseEnded
                    : (touch->state & hid_state_repeat) ? NXMovePhaseMoved
                                                        : NXMovePhaseBegan;
   }
@@ -147,6 +148,7 @@ static NXKeyModifiers modifiers(hid_state_t state) {
   return [NXString stringWithFormat:@"<NXMoveEvent %d,%d %s>", _point.x, _point.y,
                                     _phase == NXMovePhaseBegan   ? "began"
                                     : _phase == NXMovePhaseMoved ? "moved"
+                                    : _phase == NXMovePhaseHover ? "hover"
                                                                  : "ended"];
 }
 
