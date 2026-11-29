@@ -78,7 +78,9 @@ static void release_pins(hw_gpio_t *const gpio[3], hw_pwm_t *const pwm[3]) {
                        count:1];
 }
 
-// Each pin starts off, and the LED holds it off as it starts
+// Each pin starts off, and the LED holds it off as it starts. All three pins are taken
+// before any PWM is, so a pin which is in use fails before a PWM slice it shares with
+// another light, such as GP6 and GP7's, is touched.
 + (NXLight *)rgbWithRedPin:(uint8_t)red
                   greenPin:(uint8_t)green
                    bluePin:(uint8_t)blue
@@ -93,7 +95,13 @@ static void release_pins(hw_gpio_t *const gpio[3], hw_pwm_t *const pwm[3]) {
       .period_ns = NXLIGHT_RGB_PERIOD_NS, .duty_percent = inverted ? 100.0f : 0.0f, .enabled = true};
   for (int i = 0; i < 3; i++) {
     gpio[i] = hw_gpio_init(0, pins[i], hw_gpio_pwm);
-    pwm[i] = gpio[i] == NULL ? NULL : hw_pwm_init(gpio[i], NULL, NULL, &config);
+    if (gpio[i] == NULL) {
+      release_pins(gpio, pwm);
+      return nil;
+    }
+  }
+  for (int i = 0; i < 3; i++) {
+    pwm[i] = hw_pwm_init(gpio[i], NULL, NULL, &config);
     if (pwm[i] == NULL) {
       release_pins(gpio, pwm);
       return nil;

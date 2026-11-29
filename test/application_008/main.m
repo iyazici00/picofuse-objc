@@ -119,6 +119,29 @@ test_main(0) {
   test_assert([NXLight rgbWithRedPin:RGB_PIN greenPin:RGB_PIN bluePin:RGB_PIN + 1
                             inverted:NO] == nil);
 
+#if defined(SYSTEM_NAME_PICO)
+  // A PWM light on the RGB LED's green pin, which shares a PWM slice with its red: an
+  // RGB LED can't have the pin, and failing doesn't stop the light, which keeps
+  // toggling. Its level's read from SIO's input register, GPIO_IN, which is at the same
+  // address on an RP2040 and an RP2350.
+  {
+    NXLight *green = OWNED([NXLight pwmWithPin:RGB_PIN + 1]);
+    test_assert(green != nil);
+    [green setBrightness:0.5f];
+    test_assert([NXLight rgbWithRedPin:RGB_PIN greenPin:RGB_PIN + 1 bluePin:RGB_PIN + 2
+                              inverted:YES] == nil);
+    volatile const uint32_t *gpio_in = (volatile const uint32_t *)0xd0000004u;
+    BOOL high = NO, low = NO;
+    for (int i = 0; i < 20000 && !(high && low); i++) {
+      BOOL level = ((*gpio_in >> (RGB_PIN + 1)) & 1u) != 0;
+      high = high || level;
+      low = low || !level;
+    }
+    test_assert(high && low);
+    [green release];
+  }
+#endif
+
   // An RGB LED on three PWM pins, where they can be, which is a Pimoroni Pico Display
   // Pack's on a Pico: red, green and blue, dimmed, and white, and its pins are free
   // again once it's released
