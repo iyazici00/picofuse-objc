@@ -3,7 +3,10 @@
  * @brief Defines the PimoroniPresto class, Pimoroni's Presto.
  */
 #pragma once
+#include <Application/NXEventSource.h>
 #include <Graphics/NXDisplay.h>
+
+@class PimoroniPrestoTouch;
 
 /**
  * @brief The system clock a Presto sets as it starts.
@@ -60,5 +63,37 @@ typedef enum {
  * the Presto, so it's there while the light is.
  */
 - (NXLight *)backlight;
+
+/**
+ * @brief Returns its touchscreen, as an event source which sends the target's
+ * selector an NXMoveEvent for each touch, once it's attached to the application, or
+ * nil if the selector doesn't take one object.
+ *
+ * Touches are in the display's pixels, for up to two fingers, in slots 0 and 1. The
+ * source retains the Presto, so it's there while the source is.
+ */
+- (PimoroniPrestoTouch *)touchWithTarget:(id)target selector:(SEL)selector;
+
+@end
+
+/**
+ * @brief A Presto's touchscreen, as an event source - see
+ * -[PimoroniPresto touchWithTarget:selector:].
+ * @ingroup Devices
+ *
+ * \headerfile PimoroniPresto.h Devices/Devices.h
+ */
+@interface PimoroniPrestoTouch : NXObject <NXEventSource> {
+@private
+  PimoroniPresto *_presto; ///< Retained
+  id _target;              ///< Retained
+  SEL _selector;           ///< Has an NXInputEvent as its argument
+  void *_device;           ///< picofuse's HID device while it's attached, or NULL
+}
+
+/**
+ * @brief Returns YES while it's attached to the application.
+ */
+- (BOOL)isAttached;
 
 @end

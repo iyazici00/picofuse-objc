@@ -1,6 +1,7 @@
 // Bounces a square around a display until it's interrupted: a window on a Mac or Linux,
 // or the whole screen on Linux without a window system, or on a board, a Pimoroni
-// Presto, at 480x480 and 200 MHz, or else a Pimoroni Pico Display Pack. Only the square's old and new places are drawn each time it moves, and on
+// Presto, at 480x480 and 200 MHz, whose touchscreen drags it, or else a Pimoroni
+// Pico Display Pack. Only the square's old and new places are drawn each time it moves, and on
 // a Display Pack, its LED changes color each time the square bounces. In a window,
 // clicking or dragging moves the square to the pointer, and it stays there until two
 // seconds after it's let go, and Escape, or closing the window, quits. On Linux,
@@ -83,6 +84,12 @@
 #if defined(SYSTEM_NAME_PICO)
   if ([_display isKindOfClass:[PimoroniDisplayPack class]]) {
     _light = [[(PimoroniDisplayPack *)_display light] retain];
+  } else if ([_display isKindOfClass:[PimoroniPresto class]]) {
+    // A Presto's touchscreen, which drags it like a mouse
+    _input = [[(PimoroniPresto *)_display touchWithTarget:self selector:@selector(input:)] retain];
+    if (_input != nil && ![application attachEventSource:_input]) {
+      NXLog(@"The touchscreen can't be read");
+    }
   }
 #else
   // A Linux input device, if it's named, or else the window's
