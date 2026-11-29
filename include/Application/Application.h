@@ -22,6 +22,7 @@
 #include "NXTimer.h"
 #include "NXPin.h"
 #include "NXAnalogInput.h"
+#include "NXLight.h"
 #include "NXSerialPort.h"
 #include "NXStreamSource.h"
 
