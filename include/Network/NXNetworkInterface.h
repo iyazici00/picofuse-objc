@@ -37,7 +37,9 @@
  * }
  * \endcode
  *
- * The message is sent on any of the run loop's workers, while it's attached.
+ * The message is sent on any of the run loop's workers, while it's attached: once
+ * -[NXApplication detachEventSource:] returns, none is being sent, unless it was
+ * called from one.
  *
  * \headerfile NXNetworkInterface.h Network/Network.h
  */
@@ -50,6 +52,7 @@
   void *_hid;           ///< The application's HID while it's attached, or NULL
   void *_device;        ///< picofuse's HID device while it's attached, or NULL
   BOOL _accessPoint;    ///< YES while it's an access point
+  id _dispatch;         ///< The messages it's sending
 }
 
 /**

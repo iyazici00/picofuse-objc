@@ -2,6 +2,7 @@ set(NAME "picofuse-objc-application")
 
 add_library(${NAME} STATIC
     NXApplication.m
+    NXEventDispatch.m
     NXApplicationMain.m
     NXPin.m
     NXInputEvent.m

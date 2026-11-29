@@ -1,7 +1,9 @@
 // NXNetworkTime: one at a time, which can be made again once it's released; a target
 // which takes one object; and, attached, the time from time.cloudflare.com, by its
-// name, as an NXNetworkEventTime, without the run loop waiting. Where there's no
-// network, as on a Pico which hasn't joined one, or no reply, it says so and stops.
+// name, as an NXNetworkEventTime, without the run loop waiting. Detaching it from
+// another thread while its message is being sent waits for the message; detaching it
+// from its own message doesn't wait for itself. Where there's no network, as on a
+// Pico which hasn't joined one, or no reply, it says so and stops.
 #include <Network/Network.h>
 #include <test/test.h>
 
@@ -11,6 +13,9 @@
 @public
   NXNetworkTime *time;
   NXDate *date;
+  BOOL fromItself;            // the second run: it detaches it from its message
+  volatile BOOL sent;         // the first run's message has finished
+  volatile BOOL waited;       // the other thread's detach returned after it had
 }
 @end
 
@@ -32,6 +37,22 @@
       date = [[event date] retain];
     }
   }
+  NXApplication *application = [NXApplication sharedApplication];
+  if (fromItself) {
+    [application detachEventSource:time]; // doesn't wait for itself
+    test_assert(![time isAttached]);
+    [application terminateWithStatus:0];
+    return;
+  }
+  // Another thread detaches it while this is still being sent, which it waits for
+  test_assert([NXThread run:@selector(detach) target:self]);
+  [NXThread sleepForDuration:200 * NXMillisecond];
+  sent = YES;
+}
+
+- (void)detach {
+  [[NXApplication sharedApplication] detachEventSource:time];
+  waited = sent;
   [[NXApplication sharedApplication] terminateWithStatus:0];
 }
 
@@ -91,6 +112,14 @@ test_main(0) {
     test_assert(status == 0 && listener->date != nil);
     sys_printf("[network_003] %s\n", [[listener->date description] cStr]);
     test_assert([listener->date seconds] > 1704067200);
+    test_assert(listener->waited); // detaching waited for the message
+
+    // Again, detached from its own message, which doesn't wait for itself
+    listener->fromItself = YES;
+    [application setDelegate:listener];
+    test_assert([application run] == 0);
+    test_assert(![time isAttached]);
+    [application setDelegate:nil];
   }
 #endif
   test_assert([time setTarget:nil selector:NULL]);
