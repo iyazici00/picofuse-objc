@@ -4,5 +4,5 @@ pico
 pico_w
 pico2
 pico2_w
-presto
+pimoroni_presto
 pimoroni_pico_lipo2xl_w
