@@ -1,0 +1,105 @@
+/**
+ * @file NXNetworkInterface.h
+ * @brief Defines NXNetworkInterface, the Wi-Fi radio.
+ */
+#pragma once
+#include <Application/NXEventSource.h>
+#include <Foundation/Foundation.h>
+
+/**
+ * @brief The Wi-Fi radio, as an event source of the application, which sends a
+ * target an NXNetworkEvent for each scan result, and as it joins, connects to, or
+ * leaves a network.
+ * @ingroup Network
+ *
+ * There's one, made by the first +defaultInterface or +defaultWithCountryCode:, which
+ * sets its country for as long as the program runs. There's none on a Mac, where the
+ * system manages Wi-Fi, nor yet on Linux, where these return nil, and an application
+ * uses the system's network as it is.
+ *
+ * \code
+ * NXNetworkInterface *wifi = [NXNetworkInterface defaultWithCountryCode:@"GB"];
+ * if (wifi == nil) {
+ *   [self start]; // the system's network
+ * } else {
+ *   [wifi setTarget:self selector:@selector(network:)];
+ *   [[NXApplication sharedApplication] attachEventSource:wifi];
+ *   [wifi joinNetwork:[NXWirelessNetwork networkWithName:@"home"] password:@"secret"];
+ * }
+ *
+ * - (void)network:(NXNetworkEvent *)event {
+ *   if ([event type] == NXNetworkEventConnected) {
+ *     [self start];
+ *   }
+ * }
+ * \endcode
+ *
+ * The message is sent on any of the run loop's workers, while it's attached.
+ *
+ * \headerfile NXNetworkInterface.h Network/Network.h
+ */
+@interface NXNetworkInterface : NXObject <NXEventSource> {
+@private
+  void *_wifi;          ///< picofuse's hw_wifi_t
+  NXString *_country;   ///< Its two-letter country code
+  id _target;           ///< Retained, or nil
+  SEL _selector;        ///< Has an NXNetworkEvent as its argument
+  void *_device;        ///< picofuse's HID device while it's attached, or NULL
+}
+
+/**
+ * @brief Returns the radio, for anywhere ("XX", worldwide), or nil if there isn't
+ * one, or it's already been made for another country.
+ */
++ (NXNetworkInterface *)defaultInterface;
+
+/**
+ * @brief Returns the radio, for a country, by its two-letter code, such as @"GB" or
+ * @"US", or nil for worldwide; or nil if the code isn't two letters, there isn't a
+ * radio, or it's already been made for another country.
+ */
++ (NXNetworkInterface *)defaultWithCountryCode:(NXString *)code;
+
+/**
+ * @brief Returns its two-letter country code, such as @"GB", or @"XX" for worldwide.
+ */
+- (NXString *)countryCode;
+
+/**
+ * @brief Sets what's sent each event, or nil for none, and returns NO, changing
+ * nothing, if the selector isn't a method of the target which takes one object.
+ */
+- (BOOL)setTarget:(id)target selector:(SEL)selector;
+
+/**
+ * @brief Starts a scan, which sends an NXNetworkEventScanned for each network it
+ * finds, and then an NXNetworkEventScanDone, or returns NO if it's busy, joining or
+ * scanning already.
+ */
+- (BOOL)scan;
+
+/**
+ * @brief Starts joining a network, with a password, or nil for an open one, which
+ * sends NXNetworkEventJoining, and then NXNetworkEventConnected, or one which says
+ * why it couldn't, or returns NO if it's busy.
+ */
+- (BOOL)joinNetwork:(NXWirelessNetwork *)network password:(NXString *)password;
+
+/**
+ * @brief Leaves the network it's joined, which sends NXNetworkEventDisconnected, or
+ * returns NO if it isn't joined to one.
+ */
+- (BOOL)leave;
+
+/**
+ * @brief Returns its addresses, as strings, IPv4 first, which are empty until it's
+ * joined a network.
+ */
+- (NXArray *)addresses;
+
+/**
+ * @brief Returns YES while it's attached to the application.
+ */
+- (BOOL)isAttached;
+
+@end

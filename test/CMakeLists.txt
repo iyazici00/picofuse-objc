@@ -25,27 +25,40 @@ function(objc_executable NAME)
     endif()
 endfunction()
 
-# objc_test_add(NAME COMMAND...)
+# objc_test_add(NAME [TIMEOUT <seconds>] COMMAND...)
 #
-# Registers a program with CTest, which runs COMMAND on a host.
+# Registers a program with CTest, which runs COMMAND on a host, and on a board, the
+# runner, which waits TIMEOUT seconds for it, or its own default.
 function(objc_test_add NAME)
+    cmake_parse_arguments(_ADD "" "TIMEOUT" "" ${ARGN})
     if(CMAKE_CROSSCOMPILING)
+        set(_timeout)
+        if(_ADD_TIMEOUT)
+            set(_timeout --timeout ${_ADD_TIMEOUT})
+        endif()
         add_test(NAME ${NAME}
-            COMMAND ${TESTRUNNER} --target target/${_chip}.cfg $<TARGET_FILE:${NAME}>)
+            COMMAND ${TESTRUNNER} ${_timeout} --target target/${_chip}.cfg
+                    $<TARGET_FILE:${NAME}>)
 
         # There's only one board
         set_tests_properties(${NAME} PROPERTIES RESOURCE_LOCK board)
     else()
-        add_test(NAME ${NAME} COMMAND ${ARGN})
+        add_test(NAME ${NAME} COMMAND ${_ADD_UNPARSED_ARGUMENTS})
     endif()
 endfunction()
 
-# objc_test(NAME SOURCES... [LIBRARIES <lib> ...])
+# objc_test(NAME SOURCES... [LIBRARIES <lib> ...] [TESTRUNNER_TIMEOUT <seconds>])
 #
-# Builds a test, and registers it with CTest.
+# Builds a test, and registers it with CTest, with TESTRUNNER_TIMEOUT for a board's
+# runner, for one which takes longer than its default.
 function(objc_test NAME)
-    objc_executable(${NAME} ${ARGN})
-    objc_test_add(${NAME} ${NAME})
+    cmake_parse_arguments(_ARG "" "TESTRUNNER_TIMEOUT" "" ${ARGN})
+    objc_executable(${NAME} ${_ARG_UNPARSED_ARGUMENTS})
+    if(_ARG_TESTRUNNER_TIMEOUT)
+        objc_test_add(${NAME} TIMEOUT ${_ARG_TESTRUNNER_TIMEOUT} ${NAME})
+    else()
+        objc_test_add(${NAME} ${NAME})
+    endif()
 endfunction()
 
 # objc_panic_test(NAME MESSAGE SOURCES... [DEFINITIONS <name>=<value> ...]
@@ -606,6 +619,14 @@ else()
         )
     endif()
 endif()
+
+# NXWirelessNetwork and NXNetworkInterface: named networks, country codes, and the
+# one radio, which is nil on a host, and on a Pico with Wi-Fi, a scan
+objc_test(network_001
+    network_001/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-network
+    TESTRUNNER_TIMEOUT 60
+)
 
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
