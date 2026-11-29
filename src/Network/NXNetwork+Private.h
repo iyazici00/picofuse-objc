@@ -13,6 +13,10 @@
 @interface NXNetworkEvent (Private)
 // An event for a HID Wi-Fi event, from a source
 + (NXNetworkEvent *)eventWithHIDEvent:(const hid_event_t *)event source:(id)source;
+// An event for a host an NXNetworkResolver looked up: resolved if it has addresses
++ (NXNetworkEvent *)eventWithHost:(NXString *)host
+                         addresses:(NXArray *)addresses
+                            source:(id)source;
 // An event for the time an NXNetworkTime got
 + (NXNetworkEvent *)eventWithDate:(NXDate *)date source:(id)source;
 @end

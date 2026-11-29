@@ -643,6 +643,14 @@ objc_test(network_003
     TESTRUNNER_TIMEOUT 30
 )
 
+# NXNetworkResolver: the one resolver, attached; an address and localhost, which need
+# no network, example.com, and a name which isn't there, as events
+objc_test(network_004
+    network_004/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-network
+    TESTRUNNER_TIMEOUT 30
+)
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.

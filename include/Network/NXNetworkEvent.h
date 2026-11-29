@@ -20,11 +20,14 @@ typedef enum {
   NXNetworkEventNotFound,         ///< It couldn't join, as the network wasn't found
   NXNetworkEventError,            ///< Something else went wrong
   NXNetworkEventTime,             ///< An NXNetworkTime got the time, which is -date
+  NXNetworkEventResolved,         ///< -host was looked up: it's at -addresses
+  NXNetworkEventUnresolved,       ///< -host couldn't be looked up, or isn't there
 } NXNetworkEventType;
 
 /**
- * @brief What a network interface, or an NXNetworkTime, sends its target: what
- * happened, and the network it happened to, or the time it got, if there is one.
+ * @brief What a network interface, an NXNetworkTime or an NXNetworkResolver sends
+ * its target: what happened, and the network it happened to, the time it got, or
+ * the host it looked up, if there is one.
  * @ingroup Network
  *
  * An event can't change, so any number of threads can use it at once.
@@ -37,10 +40,13 @@ typedef enum {
   NXNetworkEventType _type;     ///< What happened
   NXWirelessNetwork *_network;  ///< The network, or nil
   NXDate *_date;                ///< The time, or nil
+  NXString *_host;              ///< The host name looked up, or nil
+  NXArray *_addresses;          ///< Its addresses, or nil
 }
 
 /**
- * @brief Returns what sent it, the NXNetworkInterface or NXNetworkTime.
+ * @brief Returns what sent it, the NXNetworkInterface, NXNetworkTime or
+ * NXNetworkResolver.
  */
 - (id)source;
 
@@ -59,5 +65,17 @@ typedef enum {
  * nil.
  */
 - (NXDate *)date;
+
+/**
+ * @brief Returns the host name an NXNetworkResolver looked up, for
+ * NXNetworkEventResolved and NXNetworkEventUnresolved, or nil.
+ */
+- (NXString *)host;
+
+/**
+ * @brief Returns a copy of its addresses, as strings, for NXNetworkEventResolved,
+ * or an empty array for NXNetworkEventUnresolved, or nil.
+ */
+- (NXArray *)addresses;
 
 @end
