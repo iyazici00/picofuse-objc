@@ -567,6 +567,13 @@ objc_test(application_007
     LIBRARIES picofuse-objc-foundation picofuse-objc-application
 )
 
+# NXLight: the board's LED, a pin which is on or off, and one driven by PWM, read back
+# where the pin is wired to an input, and a blink while the application runs
+objc_test(application_008
+    application_008/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application
+)
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.
