@@ -4,14 +4,17 @@
 // a Display Pack, its LED changes color each time the square bounces. In a window,
 // clicking or dragging moves the square to the pointer, and it stays there until two
 // seconds after it's let go, and Escape, or closing the window, quits. On Linux,
-// --input names an input device, such as a touchscreen, which does the same, and
-// --rotate turns the screen, for one which is mounted turned. A touchscreen isn't
+// --input names an input device, such as a touchscreen or a mouse, which does the
+// same, and which it has to itself, and --rotate turns the screen, for one which is
+// mounted turned, which a mouse's pointer moves over the way it's seen, at
+// --pointer-speed. A mouse's pointer is shown where it hovers. A touchscreen isn't
 // turned with it, as on a Raspberry Pi's DSI display, whose points are the picture's.
 #include <Graphics/Graphics.h>
 
 #define SQUARE 24
 #define STEP 3
 #define REST_MS 2000 // how long it stays where it's let go
+#define CURSOR 6      // a mouse's pointer, where it hovers
 
 @interface Bouncer : NXObject <NXApplicationDelegate, NXDisplayDelegate> {
 @private
@@ -19,6 +22,8 @@
   NXLight *_light; // the display's own, if it has one
   id _input;       // the window's keyboard and mouse, if it has them
   BOOL _held;      // the mouse button's pressed, so it follows the pointer
+  BOOL _hovering;  // a mouse's pointer is shown, at _cursor
+  NXRect _cursor;
   uint64_t _rest;  // when it can bounce again, once it's let go
   size_t _bounces;
   NXRect _square;
@@ -35,6 +40,9 @@
                                    [NXArgument argumentWithName:@"rotate"
                                                           short:@"r"
                                                         default:[NXNumber numberWithUnsignedInt16:0]],
+                                   [NXArgument argumentWithName:@"pointer-speed"
+                                                          short:nil
+                                                        default:[NXNumber numberWithFloat32:1]],
                                    nil];
 }
 
@@ -73,7 +81,11 @@
   // A Linux input device, if it's named, or else the window's
   NXString *device = [[application flags] objectForKey:@"input"];
   if ([device length] > 0) {
-    _input = [[LinuxInput inputWithPath:device target:self selector:@selector(input:)] retain];
+    LinuxInput *input = [LinuxInput inputWithPath:device target:self selector:@selector(input:)];
+    [input setPointerSize:[_display size] rotation:rotation];
+    [input setPointerSpeed:[[[application flags] objectForKey:@"pointer-speed"] float32Value]];
+    [input setExclusive:YES];
+    _input = [input retain];
   } else if ([_display isKindOfClass:[SDLDisplay class]]) {
     _input = [[SDLInput inputWithTarget:self selector:@selector(input:)] retain];
   }
@@ -124,6 +136,9 @@
   (void)display;
   [context fillRect:rect withColor:[NXColor colorWithHex:@"#203040"]];
   [context fillRect:_square withColor:[NXColor colorWithHex:@"#FF8000"]];
+  if (_hovering) {
+    [context fillRect:_cursor withColor:[NXColor whiteColor]];
+  }
 }
 
 // A click or drag puts the square under the pointer, where it stays while the button's
@@ -136,8 +151,20 @@
     }
     return;
   }
+  // A hover moves the pointer, which is shown, and nothing else
   if ([event isKindOfClass:[NXMoveEvent class]] &&
-      [(NXMoveEvent *)event phase] != NXMovePhaseHover) {
+      [(NXMoveEvent *)event phase] == NXMovePhaseHover) {
+    NXPoint point = [(NXMoveEvent *)event point];
+    if (_hovering) {
+      [_display setNeedsDisplayInRect:_cursor];
+    }
+    _cursor = NXMakeRect((int16_t)(point.x - CURSOR / 2), (int16_t)(point.y - CURSOR / 2), CURSOR,
+                         CURSOR);
+    _hovering = YES;
+    [_display setNeedsDisplayInRect:_cursor];
+    return;
+  }
+  if ([event isKindOfClass:[NXMoveEvent class]]) {
     NXMoveEvent *move = (NXMoveEvent *)event;
     _held = [move phase] != NXMovePhaseEnded;
     if (!_held) {

@@ -38,6 +38,25 @@
 }
 
 
+- (void)setPointerSize:(NXSize)size rotation:(uint16_t)rotation {
+  @synchronized(self) {
+    _size = size;
+    _pointerRotation = rotation;
+  }
+}
+
+- (void)setPointerSpeed:(float)speed {
+  @synchronized(self) {
+    _pointerSpeed = speed;
+  }
+}
+
+- (void)setExclusive:(BOOL)exclusive {
+  @synchronized(self) {
+    _exclusive = exclusive;
+  }
+}
+
 - (BOOL)isAttached {
   BOOL attached;
   @synchronized(self) {
@@ -60,7 +79,12 @@
   BOOL attached;
   @synchronized(self) {
     if (_device == NULL) {
-      _device = hid_register_evdev(hid, [_path cStr], NULL, NULL);
+      hid_evdev_config_t config = {.width = _size.width,
+                                   .height = _size.height,
+                                   .exclusive = _exclusive ? true : false,
+                                   .pointer_rotation = _pointerRotation,
+                                   .pointer_speed = _pointerSpeed};
+      _device = hid_register_evdev(hid, [_path cStr], &config, NULL);
     }
     attached = _device != NULL;
   }
