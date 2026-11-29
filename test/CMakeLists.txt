@@ -645,7 +645,8 @@ endif()
 # more fails the build. Each one is in a directory of examples/ of its own, and is linked
 # with the frameworks its CMakeLists.txt names with FRAMEWORKS. Installed, they're built
 # from the installation too, for a release (see .github/workflows/build.yaml). On a
-# host, helloworld runs.
+# host, helloworld runs. Each is built in examples/ of the build directory, by its own
+# name, such as build/examples/bounce.
 # They're found again, and each CMakeLists.txt read again, when either changes.
 file(GLOB _examples CONFIGURE_DEPENDS LIST_DIRECTORIES true
      RELATIVE ${PROJECT_SOURCE_DIR}/examples ${PROJECT_SOURCE_DIR}/examples/*)
@@ -665,6 +666,9 @@ foreach(_example IN LISTS _examples)
         endforeach()
     endif()
     objc_executable(example_${_example} ${_dir}/main.m LIBRARIES ${_libraries})
+    set_target_properties(example_${_example} PROPERTIES
+        OUTPUT_NAME ${_example}
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/examples)
 endforeach()
 if(NOT CMAKE_CROSSCOMPILING)
     add_test(NAME example_helloworld COMMAND example_helloworld)
