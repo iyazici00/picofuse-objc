@@ -37,13 +37,21 @@ static NXNetworkInterface *default_interface = nil;
     upper[i] = ch;
   }
   NXString *country = [NXString stringWithCString:upper];
+  if (country == nil) {
+    return nil;
+  }
 
+  // The radio has one handle, so one which can't be wrapped is released, or it
+  // couldn't be started again
   NXNetworkInterface *interface = nil;
   @synchronized([NXNetworkInterface class]) {
     if (default_interface == nil) {
       hw_wifi_t *wifi = hw_wifi_init_client(upper);
       if (wifi != NULL) {
         default_interface = [[NXNetworkInterface alloc] initWithWiFi:wifi country:country];
+        if (default_interface == nil) {
+          hw_wifi_deinit(wifi);
+        }
       }
     }
     if (default_interface != nil && [default_interface->_country isEqual:country]) {
@@ -94,7 +102,8 @@ static NXNetworkInterface *default_interface = nil;
 }
 
 - (BOOL)joinNetwork:(NXWirelessNetwork *)network password:(NXString *)password {
-  if (network == nil) {
+  NXString *name = [network name];
+  if (name == nil || [name cStr] == NULL || [name cStr][0] == '\0') {
     return NO;
   }
   hw_wifi_network_t n;

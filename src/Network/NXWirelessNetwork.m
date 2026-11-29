@@ -71,8 +71,8 @@
 
 - (void)getWiFiNetwork:(hw_wifi_network_t *)network {
   memset(network, 0, sizeof(*network));
-  const char *ssid = [_ssid cStr];
-  size_t length = strlen(ssid);
+  const char *ssid = _ssid == nil ? NULL : [_ssid cStr];
+  size_t length = ssid == NULL ? 0 : strlen(ssid);
   memcpy(network->ssid, ssid, length > HW_WIFI_SSID_MAX_LENGTH ? HW_WIFI_SSID_MAX_LENGTH : length);
   memcpy(network->bssid, _bssid, sizeof(_bssid));
   network->auth = (hw_wifi_auth_t)_security;
