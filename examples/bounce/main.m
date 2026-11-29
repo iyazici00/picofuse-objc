@@ -1,6 +1,6 @@
 // Bounces a square around a display until it's interrupted: a window on a Mac or Linux,
-// or the whole screen on Linux without a window system, or a Pimoroni Pico Display Pack
-// on a board. Only the square's old and new places are drawn each time it moves, and on
+// or the whole screen on Linux without a window system, or on a board, a Pimoroni
+// Presto, at 480x480 and 200 MHz, or else a Pimoroni Pico Display Pack. Only the square's old and new places are drawn each time it moves, and on
 // a Display Pack, its LED changes color each time the square bounces. In a window,
 // clicking or dragging moves the square to the pointer, and it stays there until two
 // seconds after it's let go, and Escape, or closing the window, quits. On Linux,
@@ -12,7 +12,9 @@
 #include <Devices/Devices.h>
 
 #define SQUARE 24
-#define STEP 3
+#define SPEED 0.15f  // pixels a millisecond, across and down
+#define TICK_MS 5     // how often it's moved, by the time since it last was
+#define MAX_MS 100    // the most time a move is for, so it can't pass an edge and back
 #define REST_MS 2000 // how long it stays where it's let go
 #define CURSOR 6      // a mouse's pointer, where it hovers
 
@@ -27,7 +29,9 @@
   uint64_t _rest;  // when it can bounce again, once it's let go
   size_t _bounces;
   NXRect _square;
-  int16_t _dx, _dy;
+  float _x, _y;     // where it is, to a fraction of a pixel
+  float _vx, _vy;   // which way it's going, in pixels a millisecond
+  uint64_t _moved;  // when it was last moved
 }
 @end
 
@@ -58,7 +62,8 @@
 + (NXDisplay *)displayWithRotation:(uint16_t)rotation {
 #if defined(SYSTEM_NAME_PICO)
   (void)rotation;
-  return [PimoroniDisplayPack displayPack];
+  NXDisplay *presto = [PimoroniPresto prestoWithSize:480 rotation:0 clock:PimoroniPrestoClock200MHz];
+  return presto != nil ? presto : [PimoroniDisplayPack displayPack];
 #else
   NXDisplay *display = [SDLDisplay displayWithTitle:@"bounce" size:NXMakeSize(320, 240)];
   return display != nil ? display : [DRMDisplay displayWithDevice:nil rotation:rotation];
@@ -76,7 +81,9 @@
   }
   [_display setDelegate:self];
 #if defined(SYSTEM_NAME_PICO)
-  _light = [[(PimoroniDisplayPack *)_display light] retain];
+  if ([_display isKindOfClass:[PimoroniDisplayPack class]]) {
+    _light = [[(PimoroniDisplayPack *)_display light] retain];
+  }
 #else
   // A Linux input device, if it's named, or else the window's
   NXString *device = [[application flags] objectForKey:@"input"];
@@ -95,41 +102,62 @@
   }
 #endif
   NXSize size = [_display size];
-  _square = NXMakeRect(0, 0, SQUARE, SQUARE);
-  _dx = STEP;
-  _dy = STEP;
+  // Somewhere, going some way, so it doesn't start on the same path each time
+  _square = NXMakeRect((int16_t)(NXRandUnsignedInt32() % (uint32_t)(size.width - SQUARE)),
+                       (int16_t)(NXRandUnsignedInt32() % (uint32_t)(size.height - SQUARE)),
+                       SQUARE, SQUARE);
+  _x = _square.origin.x;
+  _y = _square.origin.y;
+  _vx = (NXRandUnsignedInt32() & 1u) ? SPEED : -SPEED;
+  _vy = (NXRandUnsignedInt32() & 1u) ? SPEED : -SPEED;
+  _moved = sys_timestamp_ms();
   NXLog(@"Bouncing on %ux%u, until it's interrupted", size.width, size.height);
-  [[NXTimer timerWithInterval:20 * NXMillisecond
+  [[NXTimer timerWithInterval:TICK_MS * NXMillisecond
                       repeats:YES
                        target:self
                      selector:@selector(move:)] schedule];
 }
 
-// Moved, and turned back at the edges: where it was and where it is are drawn again
+// A position moved on, and turned back from the edges, from 0 to limit
+static BOOL _bounce(float *position, float *velocity, float limit) {
+  if (*position < 0) {
+    *position = -*position;
+  } else if (*position > limit) {
+    *position = 2 * limit - *position;
+  } else {
+    return NO;
+  }
+  *velocity = -*velocity;
+  return YES;
+}
+
+// Moved for the time since it last was, so it moves as smoothly as the display can
+// show it, however often that is, and turned back at the edges: where it was and
+// where it is are drawn again once it's moved a pixel
 - (void)move:(NXTimer *)timer {
   (void)timer;
-  if (_held || sys_timestamp_ms() < _rest) {
+  uint64_t now = sys_timestamp_ms();
+  float ms = (float)(now - _moved > MAX_MS ? MAX_MS : now - _moved);
+  _moved = now;
+  if (_held || now < _rest) {
     return; // it's being moved, or resting where it was let go
   }
   NXSize size = [_display size];
-  [_display setNeedsDisplayInRect:_square];
-  BOOL bounced = NO;
-  if (_square.origin.x + _dx < 0 || _square.origin.x + _dx + SQUARE > size.width) {
-    _dx = (int16_t)-_dx;
-    bounced = YES;
-  }
-  if (_square.origin.y + _dy < 0 || _square.origin.y + _dy + SQUARE > size.height) {
-    _dy = (int16_t)-_dy;
-    bounced = YES;
-  }
+  _x += _vx * ms;
+  _y += _vy * ms;
+  BOOL bounced = _bounce(&_x, &_vx, (float)(size.width - SQUARE));
+  bounced = _bounce(&_y, &_vy, (float)(size.height - SQUARE)) || bounced;
   if (bounced && _light != nil) {
     NXArray *colors = [NXArray arrayWithObjects:[NXColor redColor], [NXColor greenColor],
                                                 [NXColor blueColor], nil];
     [_light setColor:[[colors objectAtIndex:_bounces++ % [colors count]] colorWithOpacity:0.25f]];
   }
-  _square.origin.x = (int16_t)(_square.origin.x + _dx);
-  _square.origin.y = (int16_t)(_square.origin.y + _dy);
-  [_display setNeedsDisplayInRect:_square];
+  NXPoint origin = NXMakePoint((int16_t)_x, (int16_t)_y);
+  if (origin.x != _square.origin.x || origin.y != _square.origin.y) {
+    [_display setNeedsDisplayInRect:_square];
+    _square.origin = origin;
+    [_display setNeedsDisplayInRect:_square];
+  }
 }
 
 - (void)display:(NXDisplay *)display drawRect:(NXRect)rect inContext:(NXGraphicsContext *)context {
@@ -177,6 +205,8 @@
     y = y < 0 ? 0 : y + SQUARE > size.height ? (int16_t)(size.height - SQUARE) : y;
     [_display setNeedsDisplayInRect:_square];
     _square.origin = NXMakePoint(x, y);
+    _x = x;
+    _y = y;
     [_display setNeedsDisplayInRect:_square];
   }
 }

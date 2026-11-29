@@ -21,6 +21,7 @@
 #include "DRMDisplay.h"
 #include "PimoroniDisplayPack.h"
 #include "PimoroniInkyPack.h"
+#include "PimoroniPresto.h"
 #include "LinuxInput.h"
 
 #endif
