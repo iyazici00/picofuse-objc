@@ -3,7 +3,10 @@
 // on a board. Only the square's old and new places are drawn each time it moves, and on
 // a Display Pack, its LED changes color each time the square bounces. In a window,
 // clicking or dragging moves the square to the pointer, and it stays there until two
-// seconds after it's let go, and Escape, or closing the window, quits.
+// seconds after it's let go, and Escape, or closing the window, quits. On Linux,
+// --input names an input device, such as a touchscreen, which does the same, and
+// --rotate turns the screen, for one which is mounted turned. A touchscreen isn't
+// turned with it, as on a Raspberry Pi's DSI display, whose points are the picture's.
 #include <Graphics/Graphics.h>
 
 #define SQUARE 24
@@ -25,6 +28,16 @@
 
 @implementation Bouncer
 
++ (NXArray *)commandLineFlags {
+  return [NXArray arrayWithObjects:[NXArgument argumentWithName:@"input"
+                                                          short:@"i"
+                                                        default:@""],
+                                   [NXArgument argumentWithName:@"rotate"
+                                                          short:@"r"
+                                                        default:[NXNumber numberWithUnsignedInt16:0]],
+                                   nil];
+}
+
 - (void)dealloc {
   [_input release];
   [_light release];
@@ -32,19 +45,22 @@
   [super dealloc];
 }
 
-// The display for where it runs, which is all that's linked
-+ (NXDisplay *)display {
+// The display for where it runs, which is all that's linked: a window, or else the
+// whole screen, turned
++ (NXDisplay *)displayWithRotation:(uint16_t)rotation {
 #if defined(SYSTEM_NAME_PICO)
+  (void)rotation;
   return [PimoroniDisplayPack displayPack];
 #else
   NXDisplay *display = [SDLDisplay displayWithTitle:@"bounce" size:NXMakeSize(320, 240)];
-  return display != nil ? display : [DRMDisplay display];
+  return display != nil ? display : [DRMDisplay displayWithDevice:nil rotation:rotation];
 #endif
 }
 
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
   (void)reset;
-  _display = [[[self class] display] retain];
+  uint16_t rotation = (uint16_t)[[[application flags] objectForKey:@"rotate"] unsignedInt32Value];
+  _display = [[[self class] displayWithRotation:rotation] retain];
   if (_display == nil || ![application attachDisplay:_display]) {
     NXLog(@"There's no display");
     [application terminateWithStatus:1];
@@ -54,9 +70,16 @@
 #if defined(SYSTEM_NAME_PICO)
   _light = [[(PimoroniDisplayPack *)_display light] retain];
 #else
-  if ([_display isKindOfClass:[SDLDisplay class]]) {
+  // A Linux input device, if it's named, or else the window's
+  NXString *device = [[application flags] objectForKey:@"input"];
+  if ([device length] > 0) {
+    _input = [[LinuxInput inputWithPath:device target:self selector:@selector(input:)] retain];
+  } else if ([_display isKindOfClass:[SDLDisplay class]]) {
     _input = [[SDLInput inputWithTarget:self selector:@selector(input:)] retain];
-    [application attachEventSource:_input];
+  }
+  if (([device length] > 0 && _input == nil) ||
+      (_input != nil && ![application attachEventSource:_input])) {
+    NXLog(@"Input %@ can't be read", [device length] > 0 ? device : @"from the window");
   }
 #endif
   NXSize size = [_display size];

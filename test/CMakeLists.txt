@@ -574,6 +574,12 @@ objc_test(application_008
     LIBRARIES picofuse-objc-foundation picofuse-objc-application
 )
 
+# LinuxInput: Linux input events through a named pipe, as NXKeyEvents and NXMoveEvents
+objc_test(application_009
+    application_009/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application
+)
+
 # NXDisplay and NXGraphicsContext: drawing on a hidden SDL window, where there's SDL
 objc_test(graphics_001
     graphics_001/main.m
