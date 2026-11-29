@@ -2,17 +2,23 @@
 # and for each board in boards.txt, tests them on the host, and builds the installed
 # examples. Each host's tree, with picotool and testrunner, is packaged as one
 # tarball. It runs when a release is published, and uploads them to it, or by hand,
-# when they're kept as the run's artifacts.
+# when they're kept as the run's artifacts. picofuse is built at the same tag or
+# branch as this, so a release v1.2.3 needs a picofuse tag v1.2.3.
 name: Build
 
 on:
     release:
         types: [published]
     workflow_dispatch:
+        inputs:
+            picofuse_ref:
+                description: "picofuse's branch, tag or commit, if not this one's"
+                required: false
 
 env:
-    # The picofuse commit which is built, bumped by hand
-    PICOFUSE_REF: a4a7627f587804558fd15bd0c07280506b8f324b
+    # The picofuse tag or branch which is built: the release's tag, or else this
+    # run's branch, unless one's given
+    PICOFUSE_REF: ${{ inputs.picofuse_ref || github.event.release.tag_name || github.ref_name }}
     PREFIX: /opt/picofuse
     LLVM_ARM_VERSION: 19.1.5
 
