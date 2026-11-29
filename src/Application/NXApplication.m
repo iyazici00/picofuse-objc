@@ -14,6 +14,9 @@ static NXApplication *shared = nil;
 static void (*polls[NXAPPLICATION_POLLS])(void) = {NULL};
 static sys_atomic_t poll_count = {0};
 
+// Held while the hardware's polled - see NXApplicationHardwareLock()
+static NXObject *hardware_lock = nil;
+
 BOOL NXApplicationAddPoll(void (*poll)(void)) {
   if (poll == NULL) {
     return NO;
@@ -259,7 +262,9 @@ static size_t index_of(NXArray *array, id object) {
     hid_poll(hid);
   }
   if (_hardware) {
-    hw_poll();
+    @synchronized(NXApplicationHardwareLock()) {
+      hw_poll();
+    }
   }
   uint32_t count = sys_atomic_get(&poll_count);
   for (uint32_t i = 0; i < count; i++) {
@@ -292,3 +297,12 @@ static size_t index_of(NXArray *array, id object) {
 }
 
 @end
+
+id NXApplicationHardwareLock(void) {
+  @synchronized([NXApplication class]) {
+    if (hardware_lock == nil) {
+      hardware_lock = [[NXObject alloc] init];
+    }
+  }
+  return hardware_lock;
+}

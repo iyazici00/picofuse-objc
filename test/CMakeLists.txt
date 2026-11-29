@@ -628,6 +628,13 @@ objc_test(network_001
     TESTRUNNER_TIMEOUT 60
 )
 
+# NXNetworkInterface as an access point, started and stopped, on a Pico with Wi-Fi
+objc_test(network_002
+    network_002/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-network
+    TESTRUNNER_TIMEOUT 60
+)
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.

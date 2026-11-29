@@ -44,7 +44,9 @@
   NXString *_country;   ///< Its two-letter country code
   id _target;           ///< Retained, or nil
   SEL _selector;        ///< Has an NXNetworkEvent as its argument
+  void *_hid;           ///< The application's HID while it's attached, or NULL
   void *_device;        ///< picofuse's HID device while it's attached, or NULL
+  BOOL _accessPoint;    ///< YES while it's an access point
 }
 
 /**
@@ -93,9 +95,31 @@
 
 /**
  * @brief Returns its addresses, as strings, IPv4 first, which are empty until it's
- * joined a network.
+ * joined a network, or its own as an access point.
  */
 - (NXArray *)addresses;
+
+/**
+ * @brief Makes it an access point, which other devices join, with a name, and a
+ * password, which is WPA2, or nil for an open one, leaving any network it's joined;
+ * or returns NO, leaving it as it was, if it's already one, it can't be one, as
+ * on Linux, or the name or password won't do: a password is 8 to 63 characters.
+ *
+ * It sends no events while it's one, as the radio doesn't report who joins, and it
+ * can't scan or join a network until -stopAccessPoint.
+ */
+- (BOOL)startAccessPointWithName:(NXString *)name password:(NXString *)password;
+
+/**
+ * @brief Stops it being an access point, so it can scan and join networks again, or
+ * returns NO if it isn't one.
+ */
+- (BOOL)stopAccessPoint;
+
+/**
+ * @brief Returns YES while it's an access point.
+ */
+- (BOOL)isAccessPoint;
 
 /**
  * @brief Returns YES while it's attached to the application.

@@ -1,3 +1,4 @@
+#include "../Application/NXApplication+Private.h"
 #include "../Application/NXEventSource+Private.h"
 #include "NXMethod+Private.h"
 #include "NXNetwork+Private.h"
@@ -7,6 +8,7 @@
 
 @interface NXNetworkInterface (Private) <NXEventSourcePrivate>
 - (id)initWithWiFi:(hw_wifi_t *)wifi country:(NXString *)country;
+- (void)replaceWiFi:(hw_wifi_t *)wifi;
 @end
 
 // The radio, which is made once, for one country, and kept
@@ -45,11 +47,16 @@ static NXNetworkInterface *default_interface = nil;
   NXNetworkInterface *interface = nil;
   @synchronized([NXNetworkInterface class]) {
     if (default_interface == nil) {
-      hw_wifi_t *wifi = hw_wifi_init_client(upper);
+      hw_wifi_t *wifi;
+      @synchronized(NXApplicationHardwareLock()) {
+        wifi = hw_wifi_init_client(upper);
+      }
       if (wifi != NULL) {
         default_interface = [[NXNetworkInterface alloc] initWithWiFi:wifi country:country];
         if (default_interface == nil) {
-          hw_wifi_deinit(wifi);
+          @synchronized(NXApplicationHardwareLock()) {
+            hw_wifi_deinit(wifi);
+          }
         }
       }
     }
@@ -90,8 +97,14 @@ static NXNetworkInterface *default_interface = nil;
   return YES;
 }
 
+// The radio's handle changes between a client and an access point, so it's used
+// under the lock
 - (BOOL)scan {
-  return hw_wifi_scan(_wifi);
+  BOOL ok;
+  @synchronized(self) {
+    ok = hw_wifi_scan(_wifi);
+  }
+  return ok;
 }
 
 - (BOOL)joinNetwork:(NXWirelessNetwork *)network password:(NXString *)password {
@@ -101,11 +114,19 @@ static NXNetworkInterface *default_interface = nil;
   }
   hw_wifi_network_t n;
   [network getWiFiNetwork:&n];
-  return hw_wifi_connect(_wifi, &n, password == nil ? NULL : [password cStr]);
+  BOOL ok;
+  @synchronized(self) {
+    ok = hw_wifi_connect(_wifi, &n, password == nil ? NULL : [password cStr]);
+  }
+  return ok;
 }
 
 - (BOOL)leave {
-  return hw_wifi_disconnect(_wifi);
+  BOOL ok;
+  @synchronized(self) {
+    ok = hw_wifi_disconnect(_wifi);
+  }
+  return ok;
 }
 
 - (NXArray *)addresses {
@@ -114,12 +135,68 @@ static NXNetworkInterface *default_interface = nil;
   for (size_t i = 0; i < sizeof(families) / sizeof(families[0]); i++) {
     net_addr_t addr;
     char buf[64];
-    if (hw_wifi_get_address(_wifi, families[i], &addr) &&
-        net_addr_to_string(&addr, buf, sizeof(buf)) > 0) {
+    BOOL found;
+    @synchronized(self) {
+      found = hw_wifi_get_address(_wifi, families[i], &addr);
+    }
+    if (found && net_addr_to_string(&addr, buf, sizeof(buf)) > 0) {
       [addresses appendObject:[NXString stringWithCString:buf]];
     }
   }
   return addresses;
+}
+
+- (BOOL)startAccessPointWithName:(NXString *)name password:(NXString *)password {
+  size_t length = name == nil ? 0 : strlen([name cStr]);
+  size_t password_length = password == nil ? 0 : strlen([password cStr]);
+  if (length == 0 || length > HW_WIFI_SSID_MAX_LENGTH ||
+      (password != nil && (password_length < 8 || password_length > 63))) {
+    return NO;
+  }
+  hw_wifi_auth_t auth = password == nil ? hw_wifi_auth_open : hw_wifi_auth_wpa2_aes;
+  // Its lock, which delivers its events, and then the hardware's, so the radio's
+  // handle doesn't change while the run loop polls it, or an event's delivered
+  @synchronized(self) {
+    if (_accessPoint) {
+      return NO;
+    }
+    @synchronized(NXApplicationHardwareLock()) {
+      // The radio's one handle, so the client's released first, and put back if the
+      // access point can't start
+      hw_wifi_deinit(_wifi);
+      hw_wifi_t *ap = hw_wifi_init_accesspoint([_country cStr], [name cStr],
+                                               password == nil ? NULL : [password cStr], auth);
+      if (ap == NULL) {
+        [self replaceWiFi:hw_wifi_init_client([_country cStr])];
+        return NO;
+      }
+      _accessPoint = YES;
+      [self replaceWiFi:ap];
+    }
+  }
+  return YES;
+}
+
+- (BOOL)stopAccessPoint {
+  @synchronized(self) {
+    if (!_accessPoint) {
+      return NO;
+    }
+    @synchronized(NXApplicationHardwareLock()) {
+      hw_wifi_deinit(_wifi);
+      _accessPoint = NO;
+      [self replaceWiFi:hw_wifi_init_client([_country cStr])];
+    }
+  }
+  return YES;
+}
+
+- (BOOL)isAccessPoint {
+  BOOL accessPoint;
+  @synchronized(self) {
+    accessPoint = _accessPoint;
+  }
+  return accessPoint;
 }
 
 - (BOOL)isAttached {
@@ -147,14 +224,31 @@ static NXNetworkInterface *default_interface = nil;
   return self;
 }
 
+// A new handle for the radio, once the old one's released, whose events go to the
+// application if it's attached. Under its lock.
+- (void)replaceWiFi:(hw_wifi_t *)wifi {
+  if (_device != NULL) {
+    hid_deregister(_hid, _device);
+    _device = NULL;
+  }
+  _wifi = wifi;
+  if (_hid != NULL && _wifi != NULL) {
+    _device = hid_register_wifi(_hid, _wifi, NULL);
+  }
+}
+
 // picofuse's Wi-Fi HID device, which reports its events
 - (BOOL)attachToHID:(hid_t *)hid {
   BOOL attached;
   @synchronized(self) {
-    if (_device == NULL) {
+    _hid = hid;
+    if (_device == NULL && _wifi != NULL) {
       _device = hid_register_wifi(hid, _wifi, NULL);
     }
     attached = _device != NULL;
+    if (!attached) {
+      _hid = NULL;
+    }
   }
   return attached;
 }
@@ -165,6 +259,7 @@ static NXNetworkInterface *default_interface = nil;
       hid_deregister(hid, _device);
       _device = NULL;
     }
+    _hid = NULL;
   }
 }
 
@@ -176,24 +271,22 @@ static NXNetworkInterface *default_interface = nil;
   return owns;
 }
 
-// Events go to the target, if there is one, and it's still attached, as it may have
-// been detached since the application found it was
+// Events go to the target, if there is one, while it's attached, and only those of
+// its handle now: it's delivered under its lock, so its mode can't change before
+// it's delivered, and one of a handle it had, whose HID device was since reused,
+// isn't. The target can use it, as the lock's its thread's.
 - (void)handleEvent:(hid_event_t *)event {
-  if (![self ownsEvent:event]) {
-    return;
-  }
-  id target;
-  SEL selector;
   @synchronized(self) {
-    target = [_target retain];
-    selector = _selector;
+    if (_device == NULL || event->device != _device || !hid_event_current(event) ||
+        _target == nil) {
+      return;
+    }
+    NXNetworkEvent *e = [NXNetworkEvent eventWithHIDEvent:event source:self];
+    if (e != nil) {
+      void (*imp)(void) = (void (*)(void))objc_msg_lookup(_target, _selector);
+      ((void (*)(id, SEL, id))imp)(_target, _selector, e);
+    }
   }
-  NXNetworkEvent *e = target == nil ? nil : [NXNetworkEvent eventWithHIDEvent:event source:self];
-  if (e != nil) {
-    void (*imp)(void) = (void (*)(void))objc_msg_lookup(target, selector);
-    ((void (*)(id, SEL, id))imp)(target, selector, e);
-  }
-  [target release];
 }
 
 @end
