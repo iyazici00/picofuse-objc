@@ -4,11 +4,12 @@ Small programs using the Application framework, built against an installation of
 
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |
+| [blink](blink) | Blinks the board's LED until it's interrupted | No LED | Yes, with an `ACT` or `led0` LED, such as a Raspberry Pi, as root or with [a udev rule](#leds-on-linux) | Yes, every 250ms, until it's turned off |
 | [helloworld](helloworld) | Prints "Hello world", then quits | Yes | Yes | Yes |
 | [temperature](temperature) | Prints the temperature whenever it changes | No sensor | Yes, with a thermal zone or hwmon sensor | Yes, the chip's own sensor, at a 1 second interval |
 | [userbutton](userbutton) | Prints when the user button is pressed or released | No button | No button | Only boards with a button, such as the Presto and the Pimoroni LiPo |
 
-Where there's no sensor or button, the example prints that and quits with status 1.
+Where there's no LED, sensor or button, the example prints that and quits with status 1. blink's `--interval`, `-i` is how long the LED is on, and off, for, such as `100ms`, which is 250ms by default.
 
 ## Building
 
@@ -52,3 +53,13 @@ Mac or `/dev/ttyACM*` on Linux. A program waits up to 5 seconds for a terminal t
 starts, so open one straight after flashing, or leave open one which reconnects, such as `tio`.
 
 This needs the board's picofuse to have been built from mutablelogic/picofuse#67 or later, which waits for the terminal and halts cleanly. Without it, output is lost before a terminal opens the port, and an example which quits faults. Building an example doesn't rebuild picofuse.
+
+## LEDs on Linux
+
+Linux's LEDs, such as a Raspberry Pi's `ACT`, are only writable by root. To control them as a user in the `gpio` group, add this udev rule in `/etc/udev/rules.d/99-leds.rules`:
+
+```
+SUBSYSTEM=="leds", ACTION=="add", RUN+="/bin/sh -c 'chgrp gpio /sys%p/brightness /sys%p/trigger && chmod g+w /sys%p/brightness /sys%p/trigger'"
+```
+
+It takes effect at the next boot, or straight away with `sudo udevadm trigger --subsystem-match=leds --action=add`. Anyone in `gpio` can then change any LED.

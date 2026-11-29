@@ -46,7 +46,9 @@
  * @brief Returns the board's own LED.
  * @return The light, or nil if there's none. A Pico's is a pin, a Pico W's is its Wi-Fi
  * chip's and a Presto's is a chain of NeoPixels. On Linux it's the device "ACT", as a
- * Raspberry Pi names its activity LED, or else "led0", which need root. A Mac has none.
+ * Raspberry Pi names its activity LED, or else "led0", which need root, or a udev rule
+ * which gives the gpio group their files: see picofuse's README, "LEDs on Linux". A
+ * Mac has none.
  */
 + (NXLight *)default;
 
@@ -74,7 +76,7 @@
 /**
  * @brief Returns a Linux LED device, by its name in /sys/class/leds, such as @"ACT".
  * @return The light, or nil if there's no such device, it can't be controlled, which
- * needs root, or it isn't Linux. Its trigger is set back as it was when it's
+ * needs root or picofuse's udev rule, or it isn't Linux. Its trigger is set back as it was when it's
  * deallocated.
  */
 + (NXLight *)deviceWithName:(NXString *)name;
