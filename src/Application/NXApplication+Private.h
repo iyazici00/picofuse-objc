@@ -21,3 +21,9 @@
 // each time it polls, after HID, which is after each event it dispatches there, or
 // every 50 ms without one. Adding one twice adds it once. Returns NO if there's no room.
 BOOL NXApplicationAddPoll(void (*poll)(void));
+
+// For other frameworks, such as Network: the lock the run loop holds while it polls
+// picofuse's hardware, which a framework holds to change hardware which that polls,
+// such as the Wi-Fi radio's mode, so the two don't overlap. Take a framework's own
+// lock first, if it has one, and then this.
+id NXApplicationHardwareLock(void);

@@ -1,3 +1,4 @@
+#include "../Application/NXApplication+Private.h"
 #include "../Application/NXEventSource+Private.h"
 #include "NXMethod+Private.h"
 #include "NXNetwork+Private.h"
@@ -46,11 +47,16 @@ static NXNetworkInterface *default_interface = nil;
   NXNetworkInterface *interface = nil;
   @synchronized([NXNetworkInterface class]) {
     if (default_interface == nil) {
-      hw_wifi_t *wifi = hw_wifi_init_client(upper);
+      hw_wifi_t *wifi;
+      @synchronized(NXApplicationHardwareLock()) {
+        wifi = hw_wifi_init_client(upper);
+      }
       if (wifi != NULL) {
         default_interface = [[NXNetworkInterface alloc] initWithWiFi:wifi country:country];
         if (default_interface == nil) {
-          hw_wifi_deinit(wifi);
+          @synchronized(NXApplicationHardwareLock()) {
+            hw_wifi_deinit(wifi);
+          }
         }
       }
     }
@@ -148,21 +154,25 @@ static NXNetworkInterface *default_interface = nil;
     return NO;
   }
   hw_wifi_auth_t auth = password == nil ? hw_wifi_auth_open : hw_wifi_auth_wpa2_aes;
+  // Its lock, which delivers its events, and then the hardware's, so the radio's
+  // handle doesn't change while the run loop polls it, or an event's delivered
   @synchronized(self) {
     if (_accessPoint) {
       return NO;
     }
-    // The radio's one handle, so the client's released first, and put back if the
-    // access point can't start
-    hw_wifi_deinit(_wifi);
-    hw_wifi_t *ap = hw_wifi_init_accesspoint([_country cStr], [name cStr],
-                                             password == nil ? NULL : [password cStr], auth);
-    if (ap == NULL) {
-      [self replaceWiFi:hw_wifi_init_client([_country cStr])];
-      return NO;
+    @synchronized(NXApplicationHardwareLock()) {
+      // The radio's one handle, so the client's released first, and put back if the
+      // access point can't start
+      hw_wifi_deinit(_wifi);
+      hw_wifi_t *ap = hw_wifi_init_accesspoint([_country cStr], [name cStr],
+                                               password == nil ? NULL : [password cStr], auth);
+      if (ap == NULL) {
+        [self replaceWiFi:hw_wifi_init_client([_country cStr])];
+        return NO;
+      }
+      _accessPoint = YES;
+      [self replaceWiFi:ap];
     }
-    _accessPoint = YES;
-    [self replaceWiFi:ap];
   }
   return YES;
 }
@@ -172,9 +182,11 @@ static NXNetworkInterface *default_interface = nil;
     if (!_accessPoint) {
       return NO;
     }
-    hw_wifi_deinit(_wifi);
-    _accessPoint = NO;
-    [self replaceWiFi:hw_wifi_init_client([_country cStr])];
+    @synchronized(NXApplicationHardwareLock()) {
+      hw_wifi_deinit(_wifi);
+      _accessPoint = NO;
+      [self replaceWiFi:hw_wifi_init_client([_country cStr])];
+    }
   }
   return YES;
 }
@@ -259,24 +271,22 @@ static NXNetworkInterface *default_interface = nil;
   return owns;
 }
 
-// Events go to the target, if there is one, and it's still attached, as it may have
-// been detached since the application found it was
+// Events go to the target, if there is one, while it's attached, and only those of
+// its handle now: it's delivered under its lock, so its mode can't change before
+// it's delivered, and one of a handle it had, whose HID device was since reused,
+// isn't. The target can use it, as the lock's its thread's.
 - (void)handleEvent:(hid_event_t *)event {
-  if (![self ownsEvent:event]) {
-    return;
-  }
-  id target;
-  SEL selector;
   @synchronized(self) {
-    target = [_target retain];
-    selector = _selector;
+    if (_device == NULL || event->device != _device || !hid_event_current(event) ||
+        _target == nil) {
+      return;
+    }
+    NXNetworkEvent *e = [NXNetworkEvent eventWithHIDEvent:event source:self];
+    if (e != nil) {
+      void (*imp)(void) = (void (*)(void))objc_msg_lookup(_target, _selector);
+      ((void (*)(id, SEL, id))imp)(_target, _selector, e);
+    }
   }
-  NXNetworkEvent *e = target == nil ? nil : [NXNetworkEvent eventWithHIDEvent:event source:self];
-  if (e != nil) {
-    void (*imp)(void) = (void (*)(void))objc_msg_lookup(target, selector);
-    ((void (*)(id, SEL, id))imp)(target, selector, e);
-  }
-  [target release];
 }
 
 @end
