@@ -31,8 +31,9 @@
   return _host;
 }
 
+// A copy, as an array can be changed, and an event can't
 - (NXArray *)addresses {
-  return _addresses;
+  return _addresses != nil ? [[_addresses copy] autorelease] : nil;
 }
 
 - (NXString *)description {

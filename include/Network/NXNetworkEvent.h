@@ -73,8 +73,8 @@ typedef enum {
 - (NXString *)host;
 
 /**
- * @brief Returns its addresses, as strings, for NXNetworkEventResolved, or an empty
- * array for NXNetworkEventUnresolved, or nil.
+ * @brief Returns a copy of its addresses, as strings, for NXNetworkEventResolved,
+ * or an empty array for NXNetworkEventUnresolved, or nil.
  */
 - (NXArray *)addresses;
 

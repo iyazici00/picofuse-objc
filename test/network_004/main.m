@@ -101,6 +101,8 @@ test_main(0) {
   NXNetworkEvent *literal = result(listener, @"10.1.2.3");
   test_assert(literal != nil && [literal type] == NXNetworkEventResolved);
   test_assert([[literal addresses] count] == 1);
+  [[literal addresses] removeAllObjects]; // a copy, so the event's unchanged
+  test_assert([[literal addresses] count] == 1);
   test_assert(strcmp([[[literal addresses] objectAtIndex:0] cStr], "10.1.2.3") == 0);
   NXNetworkEvent *local = result(listener, @"localhost");
   test_assert(local != nil && [local type] == NXNetworkEventResolved);
