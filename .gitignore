@@ -59,3 +59,6 @@ build*/
 
 # Documentation, made by make doc
 doc/
+
+# macOS Finder
+.DS_Store
