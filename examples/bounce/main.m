@@ -4,9 +4,9 @@
 // a Display Pack, its LED changes color each time the square bounces. In a window,
 // clicking or dragging moves the square to the pointer, and it stays there until two
 // seconds after it's let go, and Escape, or closing the window, quits. On Linux,
-// --input names an input device, such as a touchscreen, which does the same,
-// --rotate turns the screen, for one which is mounted turned, and --input-rotate
-// turns the touchscreen, whose axes needn't run the screen's way.
+// --input names an input device, such as a touchscreen, which does the same, and
+// --rotate turns the screen, for one which is mounted turned. A touchscreen isn't
+// turned with it, as on a Raspberry Pi's DSI display, whose points are the picture's.
 #include <Graphics/Graphics.h>
 
 #define SQUARE 24
@@ -34,9 +34,6 @@
                                                         default:@""],
                                    [NXArgument argumentWithName:@"rotate"
                                                           short:@"r"
-                                                        default:[NXNumber numberWithUnsignedInt16:0]],
-                                   [NXArgument argumentWithName:@"input-rotate"
-                                                          short:nil
                                                         default:[NXNumber numberWithUnsignedInt16:0]],
                                    nil];
 }
@@ -76,12 +73,7 @@
   // A Linux input device, if it's named, or else the window's
   NXString *device = [[application flags] objectForKey:@"input"];
   if ([device length] > 0) {
-    uint16_t turned =
-        (uint16_t)[[[application flags] objectForKey:@"input-rotate"] unsignedInt32Value];
-    _input = [[LinuxInput inputWithPath:device
-                               rotation:turned
-                                 target:self
-                               selector:@selector(input:)] retain];
+    _input = [[LinuxInput inputWithPath:device target:self selector:@selector(input:)] retain];
   } else if ([_display isKindOfClass:[SDLDisplay class]]) {
     _input = [[SDLInput inputWithTarget:self selector:@selector(input:)] retain];
   }
