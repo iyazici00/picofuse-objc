@@ -15,5 +15,5 @@
 @end
 
 int main(int argc, char *argv[]) {
-  return NXApplicationMain(argc, argv, NXApplicationFeatureNone, [HelloWorld class]);
+  return NXApplicationMain(argc, argv, NXApplicationFeatureStdioUSB, [HelloWorld class]);
 }
