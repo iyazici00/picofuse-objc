@@ -53,12 +53,13 @@
 + (LinuxInput *)inputWithPath:(NXString *)path target:(id)target selector:(SEL)selector;
 
 /**
- * @brief Returns an input for a touchscreen whose points are turned, so they're its
- * display's picture's, as +inputWithPath:target:selector:.
- * @param rotation Degrees its points are turned clockwise - 0, 90, 180 or 270. It's the
- * touchscreen's own, which needn't be its display's, as its axes may run another way:
- * on a Raspberry Pi's DSI display turned 180, it's 0. The touchscreen's size, which
- * turning it needs, is what it reports.
+ * @brief Returns an input for a touchscreen whose points are turned to match a picture
+ * which is turned, as +inputWithPath:target:selector:.
+ * @param rotation Degrees the picture is turned clockwise on the touchscreen - 0, 90,
+ * 180 or 270 - as DRMDisplay takes it, which its points are turned back from, so
+ * they're the picture's. It's the touchscreen's own, which needn't be its display's, as
+ * its axes may run another way: on a Raspberry Pi's DSI display turned 180, it's 0. The
+ * touchscreen's size, which turning it needs, is what it reports.
  * @return The input, or nil, including for another rotation.
  */
 + (LinuxInput *)inputWithPath:(NXString *)path

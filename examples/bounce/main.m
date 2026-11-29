@@ -77,8 +77,9 @@
   } else if ([_display isKindOfClass:[SDLDisplay class]]) {
     _input = [[SDLInput inputWithTarget:self selector:@selector(input:)] retain];
   }
-  if (_input != nil && ![application attachEventSource:_input]) {
-    NXLog(@"Input %@ can't be read", device);
+  if (([device length] > 0 && _input == nil) ||
+      (_input != nil && ![application attachEventSource:_input])) {
+    NXLog(@"Input %@ can't be read", [device length] > 0 ? device : @"from the window");
   }
 #endif
   NXSize size = [_display size];
