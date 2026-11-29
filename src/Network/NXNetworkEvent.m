@@ -6,6 +6,8 @@
   [_source release];
   [_network release];
   [_date release];
+  [_host release];
+  [_addresses release];
   [super dealloc];
 }
 
@@ -25,11 +27,23 @@
   return _date;
 }
 
+- (NXString *)host {
+  return _host;
+}
+
+- (NXArray *)addresses {
+  return _addresses;
+}
+
 - (NXString *)description {
   static const char *names[] = {"scanned",      "scan done",    "joining",
                                 "connected",    "status",       "disconnected",
                                 "bad password", "not found",    "error",
-                                "time"};
+                                "time",         "resolved",     "unresolved"};
+  if (_host != nil) {
+    return [NXString stringWithFormat:@"<NXNetworkEvent %s %@ %@>", names[_type], _host,
+                                      _addresses];
+  }
   if (_date != nil) {
     return [NXString stringWithFormat:@"<NXNetworkEvent %s %@>", names[_type], _date];
   }
@@ -40,6 +54,22 @@
 @end
 
 @implementation NXNetworkEvent (Private)
+
++ (NXNetworkEvent *)eventWithHost:(NXString *)host
+                         addresses:(NXArray *)addresses
+                            source:(id)source {
+  if (host == nil || addresses == nil) {
+    return nil;
+  }
+  NXNetworkEvent *e = [[[NXNetworkEvent alloc] init] autorelease];
+  if (e != nil) {
+    e->_source = [source retain];
+    e->_type = [addresses count] > 0 ? NXNetworkEventResolved : NXNetworkEventUnresolved;
+    e->_host = [host retain];
+    e->_addresses = [addresses retain];
+  }
+  return e;
+}
 
 + (NXNetworkEvent *)eventWithDate:(NXDate *)date source:(id)source {
   if (date == nil) {

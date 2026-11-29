@@ -6,6 +6,7 @@ add_library(${NAME} STATIC
     NXNetworkEvent.m
     NXNetworkInterface.m
     NXNetworkTime.m
+    NXNetworkResolver.m
 )
 target_include_directories(${NAME} PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_include_directories(${NAME} PRIVATE ${PROJECT_SOURCE_DIR}/src/Foundation)
