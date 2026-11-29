@@ -13,7 +13,7 @@ on:
 
 env:
     # The picofuse commit which is built, bumped by hand
-    PICOFUSE_REF: fb59f5d49222398f4fe8f3a714afe7ddef069777
+    PICOFUSE_REF: a4a7627f587804558fd15bd0c07280506b8f324b
     PREFIX: /opt/picofuse
     LLVM_ARM_VERSION: 19.1.5
 
