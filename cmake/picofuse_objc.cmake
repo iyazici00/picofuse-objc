@@ -38,7 +38,12 @@ if(PICO_BOARD)
     set(CMAKE_C_COMPILER_TARGET arm-none-eabi)
     set(CMAKE_OBJC_COMPILER_TARGET arm-none-eabi)
 elseif(CMAKE_HOST_APPLE AND NOT CMAKE_C_COMPILER)
-    file(GLOB _picofuse_objc_gccs /opt/homebrew/bin/gcc-[0-9]* /usr/local/bin/gcc-[0-9]*)
+    # The latest of one Homebrew's GCCs: Apple Silicon's in /opt/homebrew, so not
+    # an Intel one in /usr/local beside it, whose objects wouldn't link
+    file(GLOB _picofuse_objc_gccs /opt/homebrew/bin/gcc-[0-9]*)
+    if(NOT _picofuse_objc_gccs)
+        file(GLOB _picofuse_objc_gccs /usr/local/bin/gcc-[0-9]*)
+    endif()
     if(NOT _picofuse_objc_gccs)
         message(FATAL_ERROR "GCC not found: install it with Homebrew, or set CMAKE_C_COMPILER")
     endif()
