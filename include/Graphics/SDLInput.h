@@ -14,7 +14,7 @@
  * While it's attached with -[NXApplication attachEventSource:], each key pressed,
  * repeating or released in a window with the focus is an NXKeyEvent, and the left mouse
  * button pressed, moved while it's pressed, or released is an NXMoveEvent, in slot 0.
- * Moving without it pressed isn't sent. The message is sent on any of the run loop's
+ * Moving without it pressed is an NXMoveEvent too, of NXMovePhaseHover. The message is sent on any of the run loop's
  * workers, with the event as its argument.
  *
  * Closing the last window, or Cmd-Q on a Mac, terminates the application, with status

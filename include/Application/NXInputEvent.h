@@ -22,13 +22,14 @@ typedef enum {
 
 /**
  * @brief How a move went: a mouse button or a finger pressed, moved while it's
- * pressed, or released.
+ * pressed, or released, or a mouse's pointer moved with nothing pressed.
  * @ingroup Application
  */
 typedef enum {
   NXMovePhaseBegan = 0, ///< Pressed, at its point
   NXMovePhaseMoved,     ///< Moved, while it's pressed
   NXMovePhaseEnded,     ///< Released, at its point
+  NXMovePhaseHover,     ///< A pointer moved, with nothing pressed
 } NXMovePhase;
 
 /**
@@ -102,7 +103,8 @@ typedef enum {
 @end
 
 /**
- * @brief A mouse button or a finger pressed, moved while it's pressed, or released.
+ * @brief A mouse button or a finger pressed, moved while it's pressed, or released,
+ * or a mouse's pointer moved with nothing pressed, which a touchscreen doesn't send.
  * @ingroup Application
  *
  * A mouse is slot 0. A touchscreen which follows more than one finger gives each a
@@ -128,7 +130,7 @@ typedef enum {
 - (uint8_t)slot;
 
 /**
- * @brief Returns whether it began, moved or ended.
+ * @brief Returns whether it began, moved or ended, or is a pointer hovering.
  */
 - (NXMovePhase)phase;
 
