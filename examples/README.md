@@ -50,3 +50,5 @@ Set `-D PICOFUSE_PREFIX` if picofuse isn't installed in `/opt/picofuse`. On a Ma
 Logging output (stdout) goes over the board's USB port, as a serial port, such as `/dev/cu.usbmodem*` on a
 Mac or `/dev/ttyACM*` on Linux. A program waits up to 5 seconds for a terminal to open the port when it
 starts, so open one straight after flashing, or leave open one which reconnects, such as `tio`.
+
+This needs the board's picofuse to have been built from mutablelogic/picofuse#67 or later, which waits for the terminal and halts cleanly. Without it, output is lost before a terminal opens the port, and an example which quits faults. Building an example doesn't rebuild picofuse.
