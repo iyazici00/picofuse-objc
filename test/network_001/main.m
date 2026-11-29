@@ -71,6 +71,8 @@ test_main(0) {
   test_assert(named != nil && strcmp([[named name] cStr], "home") == 0);
   test_assert([named bssid] == nil && [named channel] == 0 && [named rssi] == 0);
   test_assert([named security] == 0);
+  NXWirelessNetwork *unnamed = [[NXWirelessNetwork new] autorelease];
+  test_assert(unnamed != nil && [unnamed name] == nil);
 
   // A country is two letters
   test_assert([NXNetworkInterface defaultWithCountryCode:@"G"] == nil);
@@ -94,6 +96,8 @@ test_main(0) {
   test_assert([NXNetworkInterface defaultWithCountryCode:@"GB"] == nil);
   test_assert(strcmp([[wifi countryCode] cStr], "XX") == 0);
   test_assert([[wifi addresses] count] == 0);
+  test_assert(![wifi joinNetwork:nil password:nil]);
+  test_assert(![wifi joinNetwork:unnamed password:nil]); // with no name, not a crash
 
   // A scan, which finds networks, and ends
   Scanner *scanner = [[Scanner new] autorelease];
