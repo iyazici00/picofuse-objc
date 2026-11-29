@@ -1,0 +1,8 @@
+# The boards which are built into each release, one per line, by their PICO_BOARD
+# names. Lines starting with # are ignored.
+pico
+pico_w
+pico2
+pico2_w
+presto
+pimoroni_pico_lipo2xl_w

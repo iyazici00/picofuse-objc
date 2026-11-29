@@ -81,6 +81,10 @@ include(${CMAKE_CURRENT_LIST_DIR}/cmake/install.cmake)
 # What a program outside this tree builds with: see examples/helloworld
 install(FILES ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc.cmake DESTINATION cmake)
 
+# The examples' sources, built from the installation with examples/CMakeLists.txt
+install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/examples/ DESTINATION examples
+    PATTERN "build*" EXCLUDE)
+
 # Objective-C runtime
 add_subdirectory(src/runtime/gcc)
 

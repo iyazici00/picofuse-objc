@@ -10,6 +10,15 @@ Objective-C Framework for Event-Driven Embedded System Development
 
 Build it with `make doc`, which runs Doxygen in Docker and writes it to `doc/`.
 
+## Releases
+
+Each release has a tarball for each host: `linux-amd64`, `linux-arm64` (which
+covers a Raspberry Pi) and `darwin-arm64`. Each is a whole `picofuse/` tree, to
+unpack in `/opt`: picofuse and picofuse-objc for the host, with `picotool` and
+`testrunner`, and for each board in [boards.txt](boards.txt), with the
+[examples](examples). A release is built with picofuse's release of the same
+tag, so picofuse is tagged first.
+
 ## Building
 
 picofuse-objc is built against an installed copy of

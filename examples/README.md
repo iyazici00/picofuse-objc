@@ -1,6 +1,6 @@
 # Examples
 
-Small programs using the Application framework. Each is built on its own, against an installation of picofuse and picofuse-objc.
+Small programs using the Application framework, built against an installation of picofuse and picofuse-objc. They're installed with it, in `examples`, such as `/opt/picofuse/examples`.
 
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |
@@ -12,36 +12,38 @@ Where there's no sensor or button, the example prints that and quits with status
 
 ## Building
 
-For the Mac or Linux:
+All of them, for the Mac or Linux:
 
 ```sh
-cmake -S examples/helloworld -B build-helloworld
-cmake --build build-helloworld
-build-helloworld/helloworld
+cmake -S /opt/picofuse/examples -B build-examples
+cmake --build build-examples
+build-examples/helloworld/helloworld
 ```
 
-For a Pico board, add `-D PICO_BOARD=pico_w` or another board. That makes `build-helloworld/helloworld.elf`, which can be flashed in one of three ways:
+Or just one, with `cmake -S /opt/picofuse/examples/helloworld -B build-helloworld`.
+
+For a Pico board, add `-D PICO_BOARD=pico_w` or another board. That makes `build-examples/helloworld/helloworld.elf`, which can be flashed in one of three ways:
 
 - **Over USB, with picotool:** hold BOOTSEL while plugging the board in, then load the ELF and run it:
 
   ```sh
-  picotool load -x build-helloworld/helloworld.elf
+  picotool load -x build-examples/helloworld/helloworld.elf
   ```
 
 - **Over USB, as a UF2 file:** make one with picotool, then copy it to the drive which the board appears as in BOOTSEL mode, such as `RPI-RP2`:
 
   ```sh
-  picotool uf2 convert build-helloworld/helloworld.elf build-helloworld/helloworld.uf2
+  picotool uf2 convert build-examples/helloworld/helloworld.elf build-examples/helloworld/helloworld.uf2
   ```
 
 - **With a debug probe, with openocd:** the target is `target/rp2040.cfg` for an RP2040 board such as the Pico W, or `target/rp2350.cfg` for an RP2350 board such as the Pico 2:
 
   ```sh
   openocd -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c "adapter speed 5000" \
-    -c "program build-helloworld/helloworld.elf verify reset exit"
+    -c "program build-examples/helloworld/helloworld.elf verify reset exit"
   ```
 
-Set `-D PICOFUSE_PREFIX` if picofuse isn't installed in `/opt/picofuse`. On a Mac, GCC comes from Homebrew, or set `-D CMAKE_C_COMPILER` to use another compiler.
+The examples in an installation are built against that installation, wherever it was unpacked. Copied elsewhere, they're built against `/opt/picofuse`, unless `-D PICOFUSE_PREFIX` names another. On a Mac, GCC comes from Homebrew, or set `-D CMAKE_C_COMPILER` to use another compiler.
 
 ## Running on a board
 
