@@ -575,15 +575,16 @@ objc_test(application_008
 )
 
 # LinuxInput: Linux input events through a named pipe, as NXKeyEvents and NXMoveEvents
-objc_test(application_009
-    application_009/main.m
-    LIBRARIES picofuse-objc-foundation picofuse-objc-application
+objc_test(devices_001
+    devices_001/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
 )
 
 # NXDisplay and NXGraphicsContext: drawing on a hidden SDL window, where there's SDL
 objc_test(graphics_001
     graphics_001/main.m
     LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-graphics
+              PkgConfig::PICOFUSE_DEV
 )
 
 # SDLInput: keys and the mouse on a hidden SDL window as NXKeyEvents and NXMoveEvents,
@@ -591,16 +592,16 @@ objc_test(graphics_001
 # uses SDL directly on a host, so it's only built where SDL is, and on a board it's
 # only inputs which can't be made.
 if(CMAKE_CROSSCOMPILING)
-    objc_test(graphics_002
-        graphics_002/main.m
-        LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-graphics
+    objc_test(devices_002
+        devices_002/main.m
+        LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
     )
 else()
     pkg_check_modules(TEST_SDL2 QUIET IMPORTED_TARGET sdl2)
     if(TEST_SDL2_FOUND)
-        objc_test(graphics_002
-            graphics_002/main.m
-            LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-graphics
+        objc_test(devices_002
+            devices_002/main.m
+            LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
                       PkgConfig::TEST_SDL2
         )
     endif()

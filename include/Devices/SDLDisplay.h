@@ -3,16 +3,16 @@
  * @brief Defines the SDLDisplay class, a display in a window.
  */
 #pragma once
-#include "NXDisplay.h"
+#include <Graphics/NXDisplay.h>
 
 /**
  * @brief A display in a window, on a Mac or Linux with SDL 2.
- * @ingroup Graphics
+ * @ingroup Devices
  *
  * Its pixels are 24-bit RGB. Closing the window doesn't terminate the application yet:
  * Ctrl-C does, with NXApplicationFeatureSignals.
  *
- * \headerfile SDLDisplay.h Graphics/Graphics.h
+ * \headerfile SDLDisplay.h Devices/Devices.h
  */
 @interface SDLDisplay : NXDisplay
 

@@ -2,7 +2,7 @@
 // them, are NXKeyEvents and NXMoveEvents for its target: Shift and A, and a finger
 // pressed, moved and released. Anywhere else, it can't attach, so it's detached when
 // the application runs.
-#include <Application/Application.h>
+#include <Devices/Devices.h>
 #include <picofuse/hw.h>
 #include <picofuse/sys.h>
 #include <test/test.h>
@@ -113,7 +113,7 @@ test_main(0) {
 
 #if defined(__linux__)
   char path[64];
-  snprintf(path, sizeof(path), "/tmp/picofuse_application_009_%d", (int)getpid());
+  snprintf(path, sizeof(path), "/tmp/picofuse_devices_001_%d", (int)getpid());
   unlink(path);
   test_assert(mkfifo(path, 0600) == 0);
   toucher->input = [LinuxInput inputWithPath:[NXString stringWithCString:path]

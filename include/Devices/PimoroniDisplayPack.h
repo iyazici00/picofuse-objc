@@ -3,17 +3,17 @@
  * @brief Defines the PimoroniDisplayPack class, Pimoroni's Pico Display Pack.
  */
 #pragma once
-#include "NXDisplay.h"
+#include <Graphics/NXDisplay.h>
 
 /**
  * @brief Pimoroni's Pico Display Pack (1.14"), on a Pico: a 135x240 color display.
- * @ingroup Graphics
+ * @ingroup Devices
  *
  * Its backlight is on, and its RGB LED off, when it's made, and both can be changed
  * with -backlight and -light. Its buttons A, B, X and Y, on GP12 to GP15, pressed low,
  * can be read with NXDigitalInput, pulled up.
  *
- * \headerfile PimoroniDisplayPack.h Graphics/Graphics.h
+ * \headerfile PimoroniDisplayPack.h Devices/Devices.h
  */
 @interface PimoroniDisplayPack : NXDisplay {
 @private

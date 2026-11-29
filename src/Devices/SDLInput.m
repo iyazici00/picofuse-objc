@@ -2,7 +2,7 @@
 #include "../Application/NXEventSource+Private.h"
 #include "../Application/NXInputEvent+Private.h"
 #include "NXMethod+Private.h"
-#include <Graphics/Graphics.h>
+#include <Devices/Devices.h>
 #include <picofuse/dev/sdl.h>
 #include <picofuse/hid.h>
 #include <runtime/gcc/runtime.h>

@@ -9,7 +9,7 @@
 // mounted turned, which a mouse's pointer moves over the way it's seen, at
 // --pointer-speed. A mouse's pointer is shown where it hovers. A touchscreen isn't
 // turned with it, as on a Raspberry Pi's DSI display, whose points are the picture's.
-#include <Graphics/Graphics.h>
+#include <Devices/Devices.h>
 
 #define SQUARE 24
 #define STEP 3

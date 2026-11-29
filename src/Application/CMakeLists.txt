@@ -5,7 +5,6 @@ add_library(${NAME} STATIC
     NXApplicationMain.m
     NXPin.m
     NXInputEvent.m
-    LinuxInput.m
     NXAnalogInput.m
     NXLight.m
     NXSerialPort.m

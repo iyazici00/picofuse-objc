@@ -3,12 +3,12 @@
  * @brief Defines the DRMDisplay class, a whole screen on Linux.
  */
 #pragma once
-#include "NXDisplay.h"
+#include <Graphics/NXDisplay.h>
 
 /**
  * @brief A whole screen on Linux, through a DRM device, such as a Raspberry Pi's
  * display, with nothing else, such as a window system, using it.
- * @ingroup Graphics
+ * @ingroup Devices
  *
  * It's the device's first connected screen, at its preferred size, which can be turned,
  * for a screen which is mounted turned. A LinuxInput for its touchscreen isn't turned
@@ -17,7 +17,7 @@
  * needs read and write access to it, which the video group has. What was on the screen,
  * such as the console, is shown again when it's deallocated.
  *
- * \headerfile DRMDisplay.h Graphics/Graphics.h
+ * \headerfile DRMDisplay.h Devices/Devices.h
  */
 @interface DRMDisplay : NXDisplay
 

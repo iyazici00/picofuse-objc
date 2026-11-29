@@ -5,7 +5,7 @@
 // which neither the replacement gets: its device's slot is the old one's. Where there's
 // no SDL, as on a Pico, it's only inputs which can't be made.
 #define SDL_MAIN_HANDLED // so SDL doesn't rename main
-#include <Graphics/Graphics.h>
+#include <Devices/Devices.h>
 #include <picofuse/dev/sdl.h>
 #include <test/test.h>
 #if !defined(SYSTEM_NAME_PICO)
@@ -154,9 +154,9 @@ test_main(0) {
 
   // SDL starts with a display
   NXDisplay *display = [[[NXDisplay alloc]
-      initWithDisplay:dev_sdl_init("graphics_002", (pix_size_t){.w = 32, .h = 32},
+      initWithDisplay:dev_sdl_init("devices_002", (pix_size_t){.w = 32, .h = 32},
                                    PIX_FMT_RGB888, dev_sdl_hidden)] autorelease];
-  sys_printf("[graphics_002] %s SDL\n", display != nil ? "with" : "without");
+  sys_printf("[devices_002] %s SDL\n", display != nil ? "with" : "without");
   if (display == nil) {
     [pool release];
     return;
@@ -175,7 +175,7 @@ test_main(0) {
 
   // Shift and A, with A shifted, then the mouse
   NXArray *events = listener->events;
-  sys_printf("[graphics_002] %u events\n", (unsigned)[events count]);
+  sys_printf("[devices_002] %u events\n", (unsigned)[events count]);
   test_assert([events count] == 8);
   NXKeyEvent *shift = [events objectAtIndex:0];
   NXKeyEvent *a = [events objectAtIndex:1];
@@ -208,7 +208,7 @@ test_main(0) {
   test_assert([application attachEventSource:replacer->first]);
   [application setDelegate:replacer];
   test_assert([application run] == 7);
-  sys_printf("[graphics_002] %d for the first, %d for the second\n", replacer->firsts,
+  sys_printf("[devices_002] %d for the first, %d for the second\n", replacer->firsts,
              replacer->seconds);
   test_assert(replacer->firsts == 1 && replacer->seconds == 0);
   [application detachEventSource:replacer->second];
