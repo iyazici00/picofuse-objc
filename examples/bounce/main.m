@@ -1,16 +1,22 @@
 // Bounces a square around a display until it's interrupted: a window on a Mac or Linux,
 // or the whole screen on Linux without a window system, or a Pimoroni Pico Display Pack
 // on a board. Only the square's old and new places are drawn each time it moves, and on
-// a Display Pack, its LED changes color each time the square bounces.
+// a Display Pack, its LED changes color each time the square bounces. In a window,
+// clicking or dragging moves the square to the pointer, and it stays there until two
+// seconds after it's let go, and Escape, or closing the window, quits.
 #include <Graphics/Graphics.h>
 
 #define SQUARE 24
 #define STEP 3
+#define REST_MS 2000 // how long it stays where it's let go
 
 @interface Bouncer : NXObject <NXApplicationDelegate, NXDisplayDelegate> {
 @private
   NXDisplay *_display;
   NXLight *_light; // the display's own, if it has one
+  id _input;       // the window's keyboard and mouse, if it has them
+  BOOL _held;      // the mouse button's pressed, so it follows the pointer
+  uint64_t _rest;  // when it can bounce again, once it's let go
   size_t _bounces;
   NXRect _square;
   int16_t _dx, _dy;
@@ -20,6 +26,7 @@
 @implementation Bouncer
 
 - (void)dealloc {
+  [_input release];
   [_light release];
   [_display release];
   [super dealloc];
@@ -46,6 +53,11 @@
   [_display setDelegate:self];
 #if defined(SYSTEM_NAME_PICO)
   _light = [[(PimoroniDisplayPack *)_display light] retain];
+#else
+  if ([_display isKindOfClass:[SDLDisplay class]]) {
+    _input = [[SDLInput inputWithTarget:self selector:@selector(input:)] retain];
+    [application attachEventSource:_input];
+  }
 #endif
   NXSize size = [_display size];
   _square = NXMakeRect(0, 0, SQUARE, SQUARE);
@@ -61,6 +73,9 @@
 // Moved, and turned back at the edges: where it was and where it is are drawn again
 - (void)move:(NXTimer *)timer {
   (void)timer;
+  if (_held || sys_timestamp_ms() < _rest) {
+    return; // it's being moved, or resting where it was let go
+  }
   NXSize size = [_display size];
   [_display setNeedsDisplayInRect:_square];
   BOOL bounced = NO;
@@ -86,6 +101,33 @@
   (void)display;
   [context fillRect:rect withColor:[NXColor colorWithHex:@"#203040"]];
   [context fillRect:_square withColor:[NXColor colorWithHex:@"#FF8000"]];
+}
+
+// A click or drag puts the square under the pointer, where it stays while the button's
+// held, and for a while after, and Escape quits
+- (void)input:(NXInputEvent *)event {
+  if ([event isKindOfClass:[NXKeyEvent class]]) {
+    NXKeyEvent *key = (NXKeyEvent *)event;
+    if ([key keycode] == KEYCODE_ESC && [key isPressed]) {
+      [[NXApplication sharedApplication] terminateWithStatus:0];
+    }
+    return;
+  }
+  if ([event isKindOfClass:[NXMoveEvent class]]) {
+    NXMoveEvent *move = (NXMoveEvent *)event;
+    _held = [move phase] != NXMovePhaseEnded;
+    if (!_held) {
+      _rest = sys_timestamp_ms() + REST_MS;
+    }
+    NXSize size = [_display size];
+    NXPoint point = [move point];
+    int16_t x = (int16_t)(point.x - SQUARE / 2), y = (int16_t)(point.y - SQUARE / 2);
+    x = x < 0 ? 0 : x + SQUARE > size.width ? (int16_t)(size.width - SQUARE) : x;
+    y = y < 0 ? 0 : y + SQUARE > size.height ? (int16_t)(size.height - SQUARE) : y;
+    [_display setNeedsDisplayInRect:_square];
+    _square.origin = NXMakePoint(x, y);
+    [_display setNeedsDisplayInRect:_square];
+  }
 }
 
 // Its LED off, rather than however it was

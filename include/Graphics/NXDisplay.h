@@ -4,7 +4,7 @@
  * methods for attaching one.
  */
 #pragma once
-#include "NXGeometry.h"
+#include <Foundation/NXGeometry.h>
 #include <Application/Application.h>
 #include <picofuse/pix.h>
 

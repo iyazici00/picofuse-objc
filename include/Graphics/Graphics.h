@@ -16,10 +16,10 @@
 @class NXDisplay;
 @class NXGraphicsContext;
 
-#include "NXGeometry.h"
 #include "NXGraphicsContext.h"
 #include "NXDisplay.h"
 #include "SDLDisplay.h"
+#include "SDLInput.h"
 #include "DRMDisplay.h"
 #include "PimoroniDisplayPack.h"
 #include "PimoroniInkyPack.h"

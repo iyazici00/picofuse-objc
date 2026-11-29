@@ -3,7 +3,7 @@
  * @brief Defines the NXGraphicsContext class, for drawing on a display.
  */
 #pragma once
-#include "NXGeometry.h"
+#include <Foundation/NXGeometry.h>
 
 /**
  * @brief What a display is drawn with, while it's being drawn: a display gives it to

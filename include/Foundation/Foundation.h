@@ -88,6 +88,7 @@
 #include "NXConstantString.h"
 #include "NXDate.h"
 #include "NXColor.h"
+#include "NXGeometry.h"
 #include "NXMutableString.h"
 #include "NXArray.h"
 #include "NXMap.h"

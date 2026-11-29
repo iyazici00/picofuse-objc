@@ -7,7 +7,7 @@
 
 /**
  * @brief A point, in pixels from the top left.
- * @ingroup Graphics
+ * @ingroup Foundation
  */
 typedef struct {
   int16_t x; ///< Pixels from the left
@@ -16,7 +16,7 @@ typedef struct {
 
 /**
  * @brief A size, in pixels.
- * @ingroup Graphics
+ * @ingroup Foundation
  */
 typedef struct {
   uint16_t width;  ///< Width
@@ -25,7 +25,7 @@ typedef struct {
 
 /**
  * @brief A rectangle: its top left, and its size.
- * @ingroup Graphics
+ * @ingroup Foundation
  */
 typedef struct {
   NXPoint origin; ///< Its top left
@@ -34,7 +34,7 @@ typedef struct {
 
 /**
  * @brief Returns a point.
- * @ingroup Graphics
+ * @ingroup Foundation
  */
 static inline NXPoint NXMakePoint(int16_t x, int16_t y) {
   NXPoint point = {x, y};
@@ -43,7 +43,7 @@ static inline NXPoint NXMakePoint(int16_t x, int16_t y) {
 
 /**
  * @brief Returns a size.
- * @ingroup Graphics
+ * @ingroup Foundation
  */
 static inline NXSize NXMakeSize(uint16_t width, uint16_t height) {
   NXSize size = {width, height};
@@ -52,7 +52,7 @@ static inline NXSize NXMakeSize(uint16_t width, uint16_t height) {
 
 /**
  * @brief Returns a rectangle.
- * @ingroup Graphics
+ * @ingroup Foundation
  */
 static inline NXRect NXMakeRect(int16_t x, int16_t y, uint16_t width, uint16_t height) {
   NXRect rect = {{x, y}, {width, height}};
