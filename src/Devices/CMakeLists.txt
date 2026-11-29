@@ -8,6 +8,7 @@ add_library(${NAME} STATIC
     DRMDisplay.m
     PimoroniDisplayPack.m
     PimoroniInkyPack.m
+    PimoroniPresto.m
     LinuxInput.m
 )
 target_include_directories(${NAME} PUBLIC ${PROJECT_SOURCE_DIR}/include)
