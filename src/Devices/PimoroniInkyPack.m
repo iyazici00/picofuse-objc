@@ -1,4 +1,4 @@
-#include <Graphics/Graphics.h>
+#include <Devices/Devices.h>
 #include <picofuse/dev/pimoroni/inkypack.h>
 
 @implementation PimoroniInkyPack

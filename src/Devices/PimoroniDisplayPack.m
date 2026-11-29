@@ -1,5 +1,5 @@
 #include "../Application/NXLight+Private.h"
-#include <Graphics/Graphics.h>
+#include <Devices/Devices.h>
 #include <picofuse/dev/pimoroni/picodisplay.h>
 
 @implementation PimoroniDisplayPack

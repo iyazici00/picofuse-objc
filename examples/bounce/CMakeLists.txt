@@ -14,4 +14,4 @@ include("${PICOFUSE_PREFIX}/cmake/picofuse_objc.cmake")
 
 project(bounce C)
 
-picofuse_objc_executable(NAME bounce SOURCES main.m FRAMEWORKS Graphics)
+picofuse_objc_executable(NAME bounce SOURCES main.m FRAMEWORKS Devices)

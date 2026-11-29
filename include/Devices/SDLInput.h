@@ -9,7 +9,7 @@
  * @brief The keyboard and mouse of SDLDisplay's windows, on a Mac or Linux with SDL 2, as
  * an event source of the application, which sends a message to a target for each key
  * and move.
- * @ingroup Graphics
+ * @ingroup Devices
  *
  * While it's attached with -[NXApplication attachEventSource:], each key pressed,
  * repeating or released in a window with the focus is an NXKeyEvent, and the left mouse
@@ -27,7 +27,7 @@
  *
  * There's one SDL keyboard and mouse, so one SDLInput can be attached at a time.
  *
- * \headerfile SDLInput.h Graphics/Graphics.h
+ * \headerfile SDLInput.h Devices/Devices.h
  */
 @interface SDLInput : NXObject <NXEventSource> {
 @private

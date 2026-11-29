@@ -4,13 +4,13 @@
  * touchscreen.
  */
 #pragma once
-#include "NXEventSource.h"
+#include <Application/NXEventSource.h>
 #include <Foundation/Foundation.h>
 
 /**
  * @brief A Linux input device, such as a keyboard or a touchscreen, as an event source
  * of the application, which sends a message to a target for each key and touch.
- * @ingroup Application
+ * @ingroup Devices
  *
  * While it's attached with -[NXApplication attachEventSource:], each key pressed,
  * repeating or released is an NXKeyEvent, and each finger pressed, moved or released
@@ -32,7 +32,7 @@
  * change between boots, so a name in /dev/input/by-id/ or /dev/input/by-path/ is
  * steadier. Anywhere but Linux, it can't attach.
  *
- * \headerfile LinuxInput.h Application/Application.h
+ * \headerfile LinuxInput.h Devices/Devices.h
  */
 @interface LinuxInput : NXObject <NXEventSource> {
 @private

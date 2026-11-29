@@ -1,6 +1,6 @@
 # Examples
 
-Small programs using the Application framework, and the Graphics framework for bounce, built against an installation of picofuse and picofuse-objc. They're installed with it, in `examples`, such as `/opt/picofuse/examples`.
+Small programs using the Application framework, and the Devices framework for bounce, built against an installation of picofuse and picofuse-objc. They're installed with it, in `examples`, such as `/opt/picofuse/examples`.
 
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |

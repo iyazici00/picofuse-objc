@@ -5,8 +5,8 @@
  * @ingroup objc
  *
  * Displays, which the application redraws when they've changed, and drawing on them.
- * NXDisplay is what every display shares, and each device is a class of its own, such
- * as SDLDisplay or PimoroniInkyPack, so a program only links the devices it uses.
+ * NXDisplay is what every display shares. Each display is a class of its own, named
+ * after it, in the Devices framework, such as SDLDisplay or PimoroniInkyPack.
  */
 #pragma once
 #include <Application/Application.h>
@@ -18,10 +18,5 @@
 
 #include "NXGraphicsContext.h"
 #include "NXDisplay.h"
-#include "SDLDisplay.h"
-#include "SDLInput.h"
-#include "DRMDisplay.h"
-#include "PimoroniDisplayPack.h"
-#include "PimoroniInkyPack.h"
 
 #endif

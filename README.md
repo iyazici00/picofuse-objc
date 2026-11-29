@@ -8,10 +8,12 @@ Objective-C Framework for Event-Driven Embedded System Development
 * [Foundation framework](https://mutablelogic.github.io/picofuse-objc/group__Foundation.html),
   including [threads and mutable objects](https://mutablelogic.github.io/picofuse-objc/group__Foundation.html#foundation_threads)
 * [Application framework](https://mutablelogic.github.io/picofuse-objc/group__Application.html):
-  the application, its run loop, timers, pins, LEDs and serial ports
+  the application, its run loop, timers, pins, LEDs, serial ports, and key and move
+  events
 * [Graphics framework](https://mutablelogic.github.io/picofuse-objc/group__Graphics.html):
-  displays and drawing, with a class for each device, such as `SDLDisplay` or
-  `PimoroniInkyPack`
+  displays and drawing
+* [Devices framework](https://mutablelogic.github.io/picofuse-objc/group__Devices.html):
+  a class for each device, such as `SDLDisplay`, `PimoroniInkyPack` or `LinuxInput`
 
 Build it with `make doc`, which runs Doxygen in Docker and writes it to `doc/`.
 
@@ -31,18 +33,19 @@ picofuse-objc is built against an installed copy of
 same place, so that the two make up one installation. That's `/opt/picofuse`,
 unless you set `PREFIX` to another absolute path for both.
 
-This builds and installs the Objective-C runtime and the Foundation, Application
-and Graphics frameworks:
+This builds and installs the Objective-C runtime and the Foundation, Application,
+Graphics and Devices frameworks:
 
-* `lib/<target>/libpicofuse-objc-gcc.a`, `-foundation.a`, `-application.a` and
-  `-graphics.a`, with a `pkg-config` file for each in `lib/<target>/pkgconfig/`.
-  `<target>` is the board, or the host (e.g. `darwin-arm64`)
-* `include/runtime/`, `include/Foundation/`, `include/Application/` and
-  `include/Graphics/` - their headers
+* `lib/<target>/libpicofuse-objc-gcc.a`, `-foundation.a`, `-application.a`,
+  `-graphics.a` and `-devices.a`, with a `pkg-config` file for each in
+  `lib/<target>/pkgconfig/`. `<target>` is the board, or the host (e.g.
+  `darwin-arm64`)
+* `include/runtime/`, `include/Foundation/`, `include/Application/`,
+  `include/Graphics/` and `include/Devices/` - their headers
 
 A program links a framework other than Application with
-`picofuse_objc_executable(... FRAMEWORKS Graphics)`, which links only the parts
-it uses: see [examples/bounce](examples/bounce). A window on a Mac or Linux
+`picofuse_objc_executable(... FRAMEWORKS Devices)`, which links only the parts
+it uses, and Devices brings Graphics with it: see [examples/bounce](examples/bounce). A window on a Mac or Linux
 needs SDL 2, which picofuse finds when it's built.
 
 ### Mac

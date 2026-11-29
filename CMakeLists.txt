@@ -56,6 +56,7 @@ endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PICOFUSE_SYS REQUIRED IMPORTED_TARGET picofuse-sys)
 pkg_check_modules(PICOFUSE_HID REQUIRED IMPORTED_TARGET picofuse-hid)
+pkg_check_modules(PICOFUSE_PIX REQUIRED IMPORTED_TARGET picofuse-pix)
 pkg_check_modules(PICOFUSE_DEV REQUIRED IMPORTED_TARGET picofuse-dev)
 
 # Link Pico programs with the Arm GNU toolchain, as picofuse is compiled against
@@ -97,6 +98,9 @@ add_subdirectory(src/Application)
 
 # Graphics
 add_subdirectory(src/Graphics)
+
+# Devices
+add_subdirectory(src/Devices)
 
 # Tests
 include(CTest)

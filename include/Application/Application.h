@@ -22,7 +22,6 @@
 #include "NXTimer.h"
 #include "NXPin.h"
 #include "NXInputEvent.h"
-#include "LinuxInput.h"
 #include "NXAnalogInput.h"
 #include "NXLight.h"
 #include "NXSerialPort.h"
