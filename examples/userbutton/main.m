@@ -27,5 +27,6 @@
 @end
 
 int main(int argc, char *argv[]) {
-  return NXApplicationMain(argc, argv, NXApplicationFeatureSignals, [Button class]);
+  return NXApplicationMain(argc, argv, NXApplicationFeatureSignals | NXApplicationFeatureStdioUSB,
+                           [Button class]);
 }

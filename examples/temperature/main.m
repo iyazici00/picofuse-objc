@@ -49,5 +49,6 @@
 @end
 
 int main(int argc, char *argv[]) {
-  return NXApplicationMain(argc, argv, NXApplicationFeatureSignals, [Thermometer class]);
+  return NXApplicationMain(argc, argv, NXApplicationFeatureSignals | NXApplicationFeatureStdioUSB,
+                           [Thermometer class]);
 }
