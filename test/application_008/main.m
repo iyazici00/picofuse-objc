@@ -33,6 +33,7 @@
   BOOL last;
   unsigned flips;
   unsigned samples;
+  unsigned lit; // samples which are high once it's dimmed to zero
 }
 @end
 
@@ -43,7 +44,14 @@
     flips++;
   }
   last = level;
-  if (++samples == RUN_MS / 10) {
+  samples++;
+  if (samples == RUN_MS / 10) {
+    // Dimming to zero stops the blink, so it stays off
+    [pin setBrightness:0];
+  } else if (samples > RUN_MS / 10 && level) {
+    lit++;
+  }
+  if (samples == RUN_MS / 10 + 20) {
     [timer invalidate];
     [[NXApplication sharedApplication] terminateWithStatus:0];
   }
@@ -178,8 +186,10 @@ test_main(0) {
   [application setHardware:NO];
   if (wired) {
     // About RUN_MS / BLINK_MS flips, of which half is plenty
-    sys_printf("[application_008] %u flips in %u samples\n", blinker->flips, blinker->samples);
+    sys_printf("[application_008] %u flips in %u samples, %u lit once dimmed\n",
+               blinker->flips, blinker->samples, blinker->lit);
     test_assert(blinker->flips >= RUN_MS / BLINK_MS / 2);
+    test_assert(blinker->lit == 0);
   }
 
   [application setDelegate:nil];

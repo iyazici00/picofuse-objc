@@ -99,10 +99,9 @@ static uint32_t milliseconds(NXDuration interval) {
 ///////////////////////////////////////////////////////////////////////////////
 // METHODS
 
+// Every LED at once, so a chain is sent once
 - (void)setBoolValue:(BOOL)value {
-  for (uint8_t i = 0; i < _count; i++) {
-    hw_led_set(_led, i, value);
-  }
+  hw_led_set(_led, HW_LED_INDEX_ALL, value);
 }
 
 - (void)setBoolValue:(BOOL)value atIndex:(size_t)index {
@@ -112,9 +111,7 @@ static uint32_t milliseconds(NXDuration interval) {
 }
 
 - (void)setBrightness:(float)brightness {
-  for (uint8_t i = 0; i < _count; i++) {
-    hw_led_set_brightness(_led, i, percent(brightness));
-  }
+  hw_led_set_brightness(_led, HW_LED_INDEX_ALL, percent(brightness));
 }
 
 - (void)setBrightness:(float)brightness atIndex:(size_t)index {
@@ -124,10 +121,7 @@ static uint32_t milliseconds(NXDuration interval) {
 }
 
 - (void)setColor:(NXColor *)color {
-  pix_color_t rgba = color == nil ? PIX_COLOR_NONE : [color rgbaValue];
-  for (uint8_t i = 0; i < _count; i++) {
-    hw_led_set_color(_led, i, rgba);
-  }
+  hw_led_set_color(_led, HW_LED_INDEX_ALL, color == nil ? PIX_COLOR_NONE : [color rgbaValue]);
 }
 
 - (void)setColor:(NXColor *)color atIndex:(size_t)index {
