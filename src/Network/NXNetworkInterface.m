@@ -1,4 +1,5 @@
 #include "../Application/NXApplication+Private.h"
+#include "../Application/NXEventDispatch+Private.h"
 #include "../Application/NXEventSource+Private.h"
 #include "NXMethod+Private.h"
 #include "NXNetwork+Private.h"
@@ -68,6 +69,7 @@ static NXNetworkInterface *default_interface = nil;
 }
 
 - (void)dealloc {
+  [_dispatch release];
   [_target release];
   [_country release];
   [super dealloc];
@@ -218,6 +220,11 @@ static NXNetworkInterface *default_interface = nil;
 - (id)initWithWiFi:(hw_wifi_t *)wifi country:(NXString *)country {
   self = [super init];
   if (self != nil) {
+    _dispatch = [[NXEventDispatch alloc] init];
+    if (_dispatch == nil) {
+      [self release];
+      return nil;
+    }
     _wifi = wifi;
     _country = [country retain];
   }
@@ -272,21 +279,36 @@ static NXNetworkInterface *default_interface = nil;
 }
 
 // Events go to the target, if there is one, while it's attached, and only those of
-// its handle now: it's delivered under its lock, so its mode can't change before
-// it's delivered, and one of a handle it had, whose HID device was since reused,
-// isn't. The target can use it, as the lock's its thread's.
+// its handle now: one of a handle it had, whose HID device was since reused, isn't.
+// Its target's taken under its lock, and the message is sent outside it, so the
+// target can attach or detach sources; detaching waits for it - see
+// NXEventDispatch.
 - (void)handleEvent:(hid_event_t *)event {
+  NXNetworkEvent *e;
+  id target;
+  SEL selector;
+  id previous;
   @synchronized(self) {
     if (_device == NULL || event->device != _device || !hid_event_current(event) ||
         _target == nil) {
       return;
     }
-    NXNetworkEvent *e = [NXNetworkEvent eventWithHIDEvent:event source:self];
-    if (e != nil) {
-      void (*imp)(void) = (void (*)(void))objc_msg_lookup(_target, _selector);
-      ((void (*)(id, SEL, id))imp)(_target, _selector, e);
+    e = [NXNetworkEvent eventWithHIDEvent:event source:self];
+    if (e == nil) {
+      return;
     }
+    target = [_target retain];
+    selector = _selector;
+    previous = [_dispatch enter];
   }
+  void (*imp)(void) = (void (*)(void))objc_msg_lookup(target, selector);
+  ((void (*)(id, SEL, id))imp)(target, selector, e);
+  [target release];
+  [_dispatch leave:previous];
+}
+
+- (void)waitForMessages {
+  [_dispatch wait];
 }
 
 @end

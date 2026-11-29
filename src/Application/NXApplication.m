@@ -170,6 +170,12 @@ static size_t index_of(NXArray *array, id object) {
       [_sources removeObjectAtIndex:index];
     }
   }
+  // Messages it's still sending finish before this returns: outside the lock, as a
+  // target may attach or detach sources
+  if (detached != nil &&
+      class_respondsToSelector(object_getClass(detached), @selector(waitForMessages))) {
+    [detached waitForMessages];
+  }
   [detached release];
 }
 
