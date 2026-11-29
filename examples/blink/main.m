@@ -34,7 +34,8 @@
   // The run loop blinks it, until it's set or cleared
   _light = [[NXLight default] retain];
   if (_light == nil || ![_light blinkWithInterval:interval repeats:YES]) {
-    NXLog(@"There's no LED, or it can't be controlled: on Linux it needs root");
+    NXLog(@"There's no LED, or it can't be controlled: on Linux it needs root, or a "
+          @"udev rule, which picofuse's README describes");
     [application terminateWithStatus:1];
     return;
   }
