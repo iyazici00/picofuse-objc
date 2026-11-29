@@ -21,4 +21,10 @@
 // Handles one of its HID events, on a worker. NXApplication frees the event after.
 - (void)handleEvent:(hid_event_t *)event;
 
+@optional
+
+// Waits for the messages it's sending its target, once it's detached, outside the
+// application's lock - see NXEventDispatch
+- (void)waitForMessages;
+
 @end

@@ -1,3 +1,4 @@
+#include "../Application/NXEventDispatch+Private.h"
 #include "../Application/NXEventSource+Private.h"
 #include "NXMethod+Private.h"
 #include "NXNetwork+Private.h"
@@ -22,6 +23,10 @@
   if (interval < 0) {
     return nil;
   }
+  NXEventDispatch *dispatch = [[[NXEventDispatch alloc] init] autorelease];
+  if (dispatch == nil) {
+    return nil;
+  }
   net_ntp_t *ntp = host == nil ? net_ntp_init(NULL, 0, TIMEOUT_MS)
                                : net_ntp_init_host([host cStr], 0, TIMEOUT_MS);
   if (ntp == NULL) {
@@ -32,6 +37,7 @@
     net_ntp_deinit(ntp);
     return nil;
   }
+  time->_dispatch = [dispatch retain];
   time->_ntp = ntp;
   time->_host = [host copy];
   time->_interval = interval == 0 ? NXHour : interval;
@@ -40,6 +46,7 @@
 
 - (void)dealloc {
   net_ntp_deinit(_ntp);
+  [_dispatch release];
   [_target release];
   [_host release];
   [super dealloc];
@@ -121,23 +128,36 @@
   return owns;
 }
 
-// The time goes to the target, if there is one, while it's attached: under its
-// lock, so the target can't change before it's sent
+// The time goes to the target, if there is one, while it's attached. Its target's
+// taken under its lock, and the message is sent outside it, so the target can
+// attach or detach sources; detaching waits for it - see NXEventDispatch.
 - (void)handleEvent:(hid_event_t *)event {
   sys_date_t date;
+  id target;
+  SEL selector;
+  id previous;
   @synchronized(self) {
     if (_device == NULL || event->device != _device || _target == nil ||
         !net_ntp_event_date(event, &date)) {
       return;
     }
-    NXNetworkEvent *e = [NXNetworkEvent
-        eventWithDate:[NXDate dateWithSeconds:date.seconds nanoseconds:date.nanoseconds]
-               source:self];
-    if (e != nil) {
-      void (*imp)(void) = (void (*)(void))objc_msg_lookup(_target, _selector);
-      ((void (*)(id, SEL, id))imp)(_target, _selector, e);
-    }
+    target = [_target retain];
+    selector = _selector;
+    previous = [_dispatch enter];
   }
+  NXNetworkEvent *e = [NXNetworkEvent
+      eventWithDate:[NXDate dateWithSeconds:date.seconds nanoseconds:date.nanoseconds]
+             source:self];
+  if (e != nil) {
+    void (*imp)(void) = (void (*)(void))objc_msg_lookup(target, selector);
+    ((void (*)(id, SEL, id))imp)(target, selector, e);
+  }
+  [target release];
+  [_dispatch leave:previous];
+}
+
+- (void)waitForMessages {
+  [_dispatch wait];
 }
 
 @end
