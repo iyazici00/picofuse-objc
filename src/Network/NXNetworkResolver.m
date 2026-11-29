@@ -1,3 +1,4 @@
+#include "../Application/NXEventDispatch+Private.h"
 #include "../Application/NXEventSource+Private.h"
 #include "NXMethod+Private.h"
 #include "NXNetwork+Private.h"
@@ -21,15 +22,18 @@ static NXNetworkResolver *shared_resolver = nil;
   NXNetworkResolver *resolver;
   @synchronized([NXNetworkResolver class]) {
     if (shared_resolver == nil) {
-      net_dns_t *dns = net_dns_init(0);
+      NXEventDispatch *dispatch = [[NXEventDispatch alloc] init];
+      net_dns_t *dns = dispatch != nil ? net_dns_init(0) : NULL;
       if (dns != NULL) {
         shared_resolver = [[NXNetworkResolver alloc] init];
         if (shared_resolver == nil) {
           net_dns_deinit(dns);
         } else {
           shared_resolver->_dns = dns;
+          shared_resolver->_dispatch = [dispatch retain];
         }
       }
+      [dispatch release];
     }
     resolver = shared_resolver;
   }
@@ -39,6 +43,7 @@ static NXNetworkResolver *shared_resolver = nil;
 - (void)dealloc {
   [self cancelLookups];
   net_dns_deinit(_dns);
+  [_dispatch release];
   [_target release];
   [super dealloc];
 }
@@ -151,9 +156,16 @@ static NXNetworkResolver *shared_resolver = nil;
 }
 
 // A result goes to the target, if there is one, with its name, while it's
-// attached; one whose lookup it no longer has, as it was detached since, isn't
+// attached; one whose lookup it no longer has, as it was detached since, isn't.
+// Its target's taken under its lock, and the message is sent outside it, so the
+// target can attach or detach sources; detaching waits for it - see
+// NXEventDispatch.
 - (void)handleEvent:(hid_event_t *)event {
   net_dns_result_t result;
+  NXNetworkEvent *e;
+  id target;
+  SEL selector;
+  id previous;
   @synchronized(self) {
     if (_device == NULL || event->device != _device ||
         !net_dns_event_result(event, &result)) {
@@ -181,12 +193,22 @@ static NXNetworkResolver *shared_resolver = nil;
         [addresses appendObject:[NXString stringWithCString:buf]];
       }
     }
-    NXNetworkEvent *e = [NXNetworkEvent eventWithHost:host addresses:addresses source:self];
-    if (e != nil) {
-      void (*imp)(void) = (void (*)(void))objc_msg_lookup(_target, _selector);
-      ((void (*)(id, SEL, id))imp)(_target, _selector, e);
+    e = [NXNetworkEvent eventWithHost:host addresses:addresses source:self];
+    if (e == nil) {
+      return;
     }
+    target = [_target retain];
+    selector = _selector;
+    previous = [_dispatch enter];
   }
+  void (*imp)(void) = (void (*)(void))objc_msg_lookup(target, selector);
+  ((void (*)(id, SEL, id))imp)(target, selector, e);
+  [target release];
+  [_dispatch leave:previous];
+}
+
+- (void)waitForMessages {
+  [_dispatch wait];
 }
 
 @end
