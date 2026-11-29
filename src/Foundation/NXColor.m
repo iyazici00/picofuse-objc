@@ -56,15 +56,20 @@ static int hex_digit(char c) {
   if (cStr == NULL) {
     return nil;
   }
-  if (cStr[0] == '#') {
+  // The whole length, as a constant string can have a zero in it, which isn't a digit
+  size_t length = [hex length];
+  if (length > 0 && cStr[0] == '#') {
     cStr++;
+    length--;
   }
 
-  // Each digit, until one isn't
   int digits[8];
+  if (length > 8) {
+    return nil;
+  }
   size_t n = 0;
-  for (; cStr[n] != '\0'; n++) {
-    if (n == 8 || (digits[n] = hex_digit(cStr[n])) < 0) {
+  for (; n < length; n++) {
+    if ((digits[n] = hex_digit(cStr[n])) < 0) {
       return nil;
     }
   }

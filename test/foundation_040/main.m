@@ -26,6 +26,9 @@ test_main(0) {
   test_assert([NXColor colorWithHex:@"#FF8000FF0"] == nil);
   test_assert([NXColor colorWithHex:@"#GG8000"] == nil);
   test_assert([NXColor colorWithHex:@"##FF8000"] == nil);
+  test_assert([NXColor colorWithHex:@"#FF8000\0"] == nil); // a zero isn't a digit
+  test_assert([NXColor colorWithHex:@"#FF8000\0junk"] == nil);
+  test_assert([NXColor colorWithHex:@"#F80\0\0\0"] == nil);
 
   // Named colors are picofuse's
   test_assert([[NXColor redColor] rgbaValue] == PIX_COLOR_RED);
