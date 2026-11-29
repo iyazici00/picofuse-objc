@@ -228,7 +228,9 @@ static BOOL _bounce(float *position, float *velocity, float limit) {
     [_display setNeedsDisplayInRect:is];
     return;
   }
-  if ([event isKindOfClass:[NXMoveEvent class]]) {
+  // Dragged by the first finger, or a mouse, which is slot 0: a second finger's
+  // ignored, so lifting it doesn't let go
+  if ([event isKindOfClass:[NXMoveEvent class]] && [(NXMoveEvent *)event slot] == 0) {
     NXMoveEvent *move = (NXMoveEvent *)event;
     NXSize size = [_display size];
     NXPoint point = [move point];
