@@ -14,8 +14,10 @@
  *
  * There's one, made by the first +defaultInterface or +defaultWithCountryCode:, which
  * sets its country for as long as the program runs. There's none on a Mac, where the
- * system manages Wi-Fi, nor yet on Linux, where these return nil, and an application
- * uses the system's network as it is.
+ * system manages Wi-Fi and these return nil, and an application uses the system's
+ * network as it is. On Linux, it's NetworkManager's Wi-Fi device, if there is one,
+ * whose country is the system's; scanning and joining need polkit's permission (see
+ * picofuse's README).
  *
  * \code
  * NXNetworkInterface *wifi = [NXNetworkInterface defaultWithCountryCode:@"GB"];

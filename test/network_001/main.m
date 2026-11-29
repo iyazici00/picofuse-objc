@@ -1,6 +1,7 @@
 // NXWirelessNetwork, named; NXNetworkInterface's country codes, and the one radio.
-// On a host, there's no radio, so it's nil. On a Pico with Wi-Fi, it's the radio,
-// which a scan finds networks with, ending with NXNetworkEventScanDone.
+// On a Mac, there's no radio, so it's nil. On a Pico with Wi-Fi, or Linux with
+// NetworkManager, it's the radio, which a scan finds networks with, ending with
+// NXNetworkEventScanDone.
 #include "../../src/Application/NXApplication+Private.h"
 #include <Network/Network.h>
 #include <picofuse/hw.h>
@@ -81,8 +82,8 @@ test_main(0) {
 
   NXNetworkInterface *wifi = [NXNetworkInterface defaultInterface];
   sys_printf("[network_001] %s a radio\n", wifi != nil ? "with" : "without");
-#if !defined(SYSTEM_NAME_PICO)
-  test_assert(wifi == nil); // the system manages Wi-Fi on a host
+#if defined(__APPLE__)
+  test_assert(wifi == nil); // the system manages Wi-Fi on a Mac
 #endif
   if (wifi == nil) {
     [pool release];
@@ -95,7 +96,9 @@ test_main(0) {
   test_assert([NXNetworkInterface defaultWithCountryCode:@"xx"] == wifi);
   test_assert([NXNetworkInterface defaultWithCountryCode:@"GB"] == nil);
   test_assert(strcmp([[wifi countryCode] cStr], "XX") == 0);
-  test_assert([[wifi addresses] count] == 0);
+#if defined(SYSTEM_NAME_PICO)
+  test_assert([[wifi addresses] count] == 0); // on Linux, it may have joined one already
+#endif
   test_assert(![wifi joinNetwork:nil password:nil]);
   test_assert(![wifi joinNetwork:unnamed password:nil]); // with no name, not a crash
 
