@@ -1,6 +1,6 @@
 # Examples
 
-Small programs using the Application framework, built against an installation of picofuse and picofuse-objc. They're installed with it, in `/opt/picofuse/examples`.
+Small programs using the Application framework, built against an installation of picofuse and picofuse-objc. They're installed with it, in `examples`, such as `/opt/picofuse/examples`.
 
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ For a Pico board, add `-D PICO_BOARD=pico_w` or another board. That makes `build
     -c "program build-examples/helloworld/helloworld.elf verify reset exit"
   ```
 
-Set `-D PICOFUSE_PREFIX` if picofuse isn't installed in `/opt/picofuse`. On a Mac, GCC comes from Homebrew, or set `-D CMAKE_C_COMPILER` to use another compiler.
+The examples in an installation are built against that installation, wherever it was unpacked. Copied elsewhere, they're built against `/opt/picofuse`, unless `-D PICOFUSE_PREFIX` names another. On a Mac, GCC comes from Homebrew, or set `-D CMAKE_C_COMPILER` to use another compiler.
 
 ## Running on a board
 

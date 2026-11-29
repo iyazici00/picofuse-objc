@@ -2,7 +2,12 @@
 # --interval, until it's interrupted. Built as examples/helloworld is.
 cmake_minimum_required(VERSION 3.20)
 
-set(PICOFUSE_PREFIX "/opt/picofuse" CACHE PATH "Prefix of the picofuse installation")
+# The installation they're in, wherever it was unpacked, or else /opt/picofuse
+get_filename_component(_picofuse_prefix "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+if(NOT EXISTS "${_picofuse_prefix}/cmake/picofuse_objc.cmake")
+    set(_picofuse_prefix "/opt/picofuse")
+endif()
+set(PICOFUSE_PREFIX "${_picofuse_prefix}" CACHE PATH "Prefix of the picofuse installation")
 include("${PICOFUSE_PREFIX}/cmake/picofuse_objc.cmake")
 
 project(temperature C)
