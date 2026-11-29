@@ -19,11 +19,12 @@ typedef enum {
   NXNetworkEventBadPassword,      ///< It couldn't join, as the password's wrong
   NXNetworkEventNotFound,         ///< It couldn't join, as the network wasn't found
   NXNetworkEventError,            ///< Something else went wrong
+  NXNetworkEventTime,             ///< An NXNetworkTime got the time, which is -date
 } NXNetworkEventType;
 
 /**
- * @brief What a network interface sends its target: what happened, and the network
- * it happened to, if there is one.
+ * @brief What a network interface, or an NXNetworkTime, sends its target: what
+ * happened, and the network it happened to, or the time it got, if there is one.
  * @ingroup Network
  *
  * An event can't change, so any number of threads can use it at once.
@@ -35,10 +36,11 @@ typedef enum {
   id _source;                   ///< What sent it, which is retained
   NXNetworkEventType _type;     ///< What happened
   NXWirelessNetwork *_network;  ///< The network, or nil
+  NXDate *_date;                ///< The time, or nil
 }
 
 /**
- * @brief Returns what sent it, the NXNetworkInterface.
+ * @brief Returns what sent it, the NXNetworkInterface or NXNetworkTime.
  */
 - (id)source;
 
@@ -51,5 +53,11 @@ typedef enum {
  * @brief Returns the network it happened to, or nil, as when a scan's done.
  */
 - (NXWirelessNetwork *)network;
+
+/**
+ * @brief Returns the time an NXNetworkTime got, in UTC, for NXNetworkEventTime, or
+ * nil.
+ */
+- (NXDate *)date;
 
 @end

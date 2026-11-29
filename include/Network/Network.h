@@ -1,6 +1,7 @@
 /**
  * @file Network.h
- * @brief The Network framework: the Wi-Fi radio, and the networks it finds and joins.
+ * @brief The Network framework: the Wi-Fi radio, the networks it finds and joins,
+ * and the time from an NTP server.
  * @defgroup Network Network Framework
  * @ingroup objc
  *
@@ -12,3 +13,4 @@
 #include "NXWirelessNetwork.h"
 #include "NXNetworkEvent.h"
 #include "NXNetworkInterface.h"
+#include "NXNetworkTime.h"

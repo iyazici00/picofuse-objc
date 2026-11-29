@@ -635,6 +635,14 @@ objc_test(network_002
     TESTRUNNER_TIMEOUT 60
 )
 
+# NXNetworkTime: one at a time, a target, and the time from time.cloudflare.com by
+# its name, where there's a network
+objc_test(network_003
+    network_003/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-network
+    TESTRUNNER_TIMEOUT 30
+)
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.

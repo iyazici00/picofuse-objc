@@ -5,6 +5,7 @@
 - (void)dealloc {
   [_source release];
   [_network release];
+  [_date release];
   [super dealloc];
 }
 
@@ -20,10 +21,18 @@
   return _network;
 }
 
+- (NXDate *)date {
+  return _date;
+}
+
 - (NXString *)description {
   static const char *names[] = {"scanned",      "scan done",    "joining",
                                 "connected",    "status",       "disconnected",
-                                "bad password", "not found",    "error"};
+                                "bad password", "not found",    "error",
+                                "time"};
+  if (_date != nil) {
+    return [NXString stringWithFormat:@"<NXNetworkEvent %s %@>", names[_type], _date];
+  }
   return [NXString stringWithFormat:@"<NXNetworkEvent %s %@>", names[_type],
                                     _network != nil ? [_network name] : @""];
 }
@@ -31,6 +40,19 @@
 @end
 
 @implementation NXNetworkEvent (Private)
+
++ (NXNetworkEvent *)eventWithDate:(NXDate *)date source:(id)source {
+  if (date == nil) {
+    return nil;
+  }
+  NXNetworkEvent *e = [[[NXNetworkEvent alloc] init] autorelease];
+  if (e != nil) {
+    e->_source = [source retain];
+    e->_type = NXNetworkEventTime;
+    e->_date = [date retain];
+  }
+  return e;
+}
 
 + (NXNetworkEvent *)eventWithHIDEvent:(const hid_event_t *)event source:(id)source {
   if (event->type != hid_event_type_wifi) {
