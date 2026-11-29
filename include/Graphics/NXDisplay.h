@@ -59,6 +59,7 @@
   id<NXDisplayDelegate> _delegate; ///< Not retained
   NXGraphicsContext *_context;   ///< Given to the delegate while it draws
   BOOL _attached;                ///< YES while it's attached to the application
+  uintptr_t _drawing;            ///< The thread drawing it, or 0
 }
 
 /**
@@ -134,7 +135,9 @@
 - (BOOL)attachDisplay:(NXDisplay *)display;
 
 /**
- * @brief Detaches a display, which isn't drawn after that.
+ * @brief Detaches a display, which isn't drawn after that: if it's being drawn on
+ * another worker, this waits for its delegate to return, and its delegate can detach
+ * it, and release it, while it draws.
  */
 - (void)detachDisplay:(NXDisplay *)display;
 

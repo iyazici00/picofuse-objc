@@ -1,7 +1,8 @@
 // NXDisplay and NXGraphicsContext, on a hidden SDL window where there's SDL: the first
 // draw is all of it, what's drawn reads back, with blending on and off, and a part marked
-// from a timer is drawn as that part, while it's attached to the application. Where
-// there's no SDL, as on a Pico, it's only the context outside a draw.
+// from a timer is drawn as that part, while it's attached to the application, whose
+// delegate then detaches it, which deallocates it, as the application had the last
+// reference. Where there's no SDL, as on a Pico, it's only the context outside a draw.
 #include <Graphics/Graphics.h>
 #include <picofuse/dev/sdl.h>
 #include <test/test.h>
@@ -57,7 +58,14 @@
   test_assert(rect.origin.x == 5 && rect.origin.y == 6);
   test_assert(rect.size.width == 7 && rect.size.height == 8);
   [context fillRect:rect withColor:[NXColor blueColor]];
-  [[NXApplication sharedApplication] terminateWithStatus:0];
+
+  // Detached from its own draw, which releases it, and it's deallocated once the draw
+  // is done, rather than waiting for itself
+  NXApplication *application = [NXApplication sharedApplication];
+  [application detachDisplay:d];
+  test_assert(![d isAttached]);
+  display = nil;
+  [application terminateWithStatus:0];
 }
 
 - (void)mark:(NXTimer *)timer {
@@ -89,9 +97,9 @@ test_main(0) {
   test_assert([[NXDisplay alloc] initWithDisplay:NULL] == nil);
   test_assert(![application attachDisplay:nil]);
 
-  NXDisplay *display = [[[NXDisplay alloc]
+  NXDisplay *display = [[NXDisplay alloc]
       initWithDisplay:dev_sdl_init("graphics_001", (pix_size_t){.w = WIDTH, .h = HEIGHT},
-                                   PIX_FMT_RGB888, dev_sdl_hidden)] autorelease];
+                                   PIX_FMT_RGB888, dev_sdl_hidden)];
   sys_printf("[graphics_001] %s SDL\n", display != nil ? "with" : "without");
   if (display == nil) {
     [pool release];
@@ -107,12 +115,11 @@ test_main(0) {
   [display setInterval:10 * NXMillisecond];
   test_assert([application attachDisplay:display]);
   test_assert(![application attachDisplay:display]); // once
+  [display release]; // the application's is the last reference
 
   [application setDelegate:painter];
   test_assert([application run] == 0);
-  test_assert(painter->draws == 2);
-  test_assert(![display isAttached]);
-  [application detachDisplay:display];
+  test_assert(painter->draws == 2 && painter->display == nil);
   [application setDelegate:nil];
   [pool release];
 }
