@@ -4,8 +4,8 @@
  * @defgroup Devices Devices Framework
  * @ingroup objc
  *
- * A class for each device, named after it: displays, such as SDLDisplay, DRMDisplay and
- * Pimoroni's packs, which are NXDisplays, and inputs, such as SDLInput and LinuxInput,
+ * A class for each device, named after it: displays, such as SDLWindow, DRMDisplay and
+ * Pimoroni's boards and packs, which are NXDisplays, and inputs, such as LinuxInput,
  * which send NXKeyEvents and NXMoveEvents. Each is a file of its own, so a program only
  * links the devices it uses, and their drivers. It includes the Graphics and Application
  * frameworks.
@@ -16,8 +16,7 @@
 
 #if __OBJC__
 
-#include "SDLDisplay.h"
-#include "SDLInput.h"
+#include "SDLWindow.h"
 #include "DRMDisplay.h"
 #include "PimoroniDisplayPack.h"
 #include "PimoroniInkyPack.h"

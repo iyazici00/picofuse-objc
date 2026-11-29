@@ -3,8 +3,7 @@ set(NAME "picofuse-objc-devices")
 # A class for each device, each a file of its own, so a program only links those it
 # uses, and their drivers
 add_library(${NAME} STATIC
-    SDLDisplay.m
-    SDLInput.m
+    SDLWindow.m
     DRMDisplay.m
     PimoroniDisplayPack.m
     PimoroniInkyPack.m

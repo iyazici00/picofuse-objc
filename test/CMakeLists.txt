@@ -587,10 +587,10 @@ objc_test(graphics_001
               PkgConfig::PICOFUSE_DEV
 )
 
-# SDLInput: keys and the mouse on a hidden SDL window as NXKeyEvents and NXMoveEvents,
-# quitting, and replacing the input while its events are queued, where there's SDL. It
+# SDLWindow: keys and the mouse on a hidden window as NXKeyEvents and NXMoveEvents,
+# quitting, and changing its target while its events are queued, where there's SDL. It
 # uses SDL directly on a host, so it's only built where SDL is, and on a board it's
-# only inputs which can't be made.
+# only a window which can't be made.
 if(CMAKE_CROSSCOMPILING)
     objc_test(devices_002
         devices_002/main.m

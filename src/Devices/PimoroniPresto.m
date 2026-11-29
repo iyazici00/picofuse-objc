@@ -6,12 +6,12 @@
 #include <picofuse/dev/pimoroni/presto.h>
 #include <runtime/gcc/runtime.h>
 
-@interface PimoroniPresto (Touch)
-- (dev_presto_t *)presto;
+// NXDisplay's event source methods, which draw it, which this extends with touch
+@interface NXDisplay (Private) <NXEventSourcePrivate>
 @end
 
-@interface PimoroniPrestoTouch (Private) <NXEventSourcePrivate>
-- (id)initWithPresto:(PimoroniPresto *)presto target:(id)target selector:(SEL)selector;
+@interface PimoroniPresto (Touch)
+- (BOOL)registerTouch;
 @end
 
 @implementation PimoroniPresto
@@ -49,20 +49,31 @@
   return [NXLight lightWithLED:dev_presto_backlight(_presto) owner:self count:1];
 }
 
-- (PimoroniPrestoTouch *)touchWithTarget:(id)target selector:(SEL)selector {
-  if (target == nil || selector == NULL || NXMethodArguments(selector) != 1) {
-    return nil;
+- (BOOL)setTarget:(id)target selector:(SEL)selector {
+  if (target != nil) {
+    if (selector == NULL || NXMethodArguments(selector) != 1) {
+      return NO;
+    }
+    const char *types = object_getMethodTypes(target, selector);
+    if (types == NULL || !NXMethodReturnsScalar(types) || !NXMethodTakesObject(types)) {
+      return NO;
+    }
   }
-  const char *types = object_getMethodTypes(target, selector);
-  if (types == NULL || !NXMethodReturnsScalar(types) || !NXMethodTakesObject(types)) {
-    return nil;
+  id old;
+  BOOL ok;
+  @synchronized(self) {
+    old = _target;
+    _target = [target retain];
+    _selector = target == nil ? NULL : selector;
+    ok = [self registerTouch];
   }
-  return [[[PimoroniPrestoTouch alloc] initWithPresto:self target:target selector:selector]
-      autorelease];
+  [old release];
+  return ok;
 }
 
-- (dev_presto_t *)presto {
-  return _presto;
+- (void)dealloc {
+  [_target release];
+  [super dealloc];
 }
 
 - (void)deinitDisplay:(pix_display_t *)display {
@@ -73,51 +84,31 @@
 
 @end
 
-@implementation PimoroniPrestoTouch
+@implementation PimoroniPresto (Touch)
 
-- (void)dealloc {
-  [_presto release];
-  [_target release];
-  [super dealloc];
-}
-
-- (BOOL)isAttached {
-  BOOL attached;
-  @synchronized(self) {
-    attached = _device != NULL;
+// Its touch HID device, with a target, once it's attached, which sets up the
+// touchscreen, or NO if it doesn't answer. Under its lock.
+- (BOOL)registerTouch {
+  if (_target == nil || _hid == NULL || _device != NULL) {
+    return YES;
   }
-  return attached;
+  _device = dev_presto_register_hid(_presto, _hid, NULL);
+  return _device != NULL;
 }
 
-- (NXString *)description {
-  return @"<PimoroniPrestoTouch>";
-}
-
-@end
-
-@implementation PimoroniPrestoTouch (Private)
-
-- (id)initWithPresto:(PimoroniPresto *)presto target:(id)target selector:(SEL)selector {
-  self = [super init];
-  if (self != nil) {
-    _presto = [presto retain];
-    _target = [target retain];
-    _selector = selector;
-  }
-  return self;
-}
-
-// picofuse's touch HID device, which sets up the controller, or NO if it doesn't
-// answer
+// Drawn, and touched, with a target, if the touchscreen answers: it's still drawn if
+// it doesn't
 - (BOOL)attachToHID:(hid_t *)hid {
-  BOOL attached;
-  @synchronized(self) {
-    if (_device == NULL) {
-      _device = dev_presto_register_hid([_presto presto], hid, NULL);
-    }
-    attached = _device != NULL;
+  if (![super attachToHID:hid]) {
+    return NO;
   }
-  return attached;
+  @synchronized(self) {
+    _hid = hid;
+    if (![self registerTouch]) {
+      NXLog(@"%@: the touchscreen doesn't answer", self);
+    }
+  }
+  return YES;
 }
 
 - (void)detachFromHID:(hid_t *)hid {
@@ -126,7 +117,9 @@
       hid_deregister(hid, _device);
       _device = NULL;
     }
+    _hid = NULL;
   }
+  [super detachFromHID:hid];
 }
 
 - (BOOL)ownsEvent:(hid_event_t *)event {
@@ -137,20 +130,24 @@
   return owns;
 }
 
-// Touches go to the target, if it's still attached, as it may have been detached
-// since the application found it was
+// Touches go to the target, if there is one, and it's still attached, as it may have
+// been detached since the application found it was
 - (void)handleEvent:(hid_event_t *)event {
   if (![self ownsEvent:event]) {
     return;
   }
-  NXInputEvent *input = [NXInputEvent eventWithHIDEvent:event source:self];
-  if (input == nil) {
-    return;
+  id target;
+  SEL selector;
+  @synchronized(self) {
+    target = [_target retain];
+    selector = _selector;
   }
-  [self retain];
-  void (*imp)(void) = (void (*)(void))objc_msg_lookup(_target, _selector);
-  ((void (*)(id, SEL, id))imp)(_target, _selector, input);
-  [self release];
+  NXInputEvent *input = target == nil ? nil : [NXInputEvent eventWithHIDEvent:event source:self];
+  if (input != nil) {
+    void (*imp)(void) = (void (*)(void))objc_msg_lookup(target, selector);
+    ((void (*)(id, SEL, id))imp)(target, selector, input);
+  }
+  [target release];
 }
 
 @end

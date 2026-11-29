@@ -13,7 +13,7 @@ Objective-C Framework for Event-Driven Embedded System Development
 * [Graphics framework](https://mutablelogic.github.io/picofuse-objc/group__Graphics.html):
   displays and drawing
 * [Devices framework](https://mutablelogic.github.io/picofuse-objc/group__Devices.html):
-  a class for each device, such as `SDLDisplay`, `PimoroniInkyPack` or `LinuxInput`
+  a class for each device, such as `SDLWindow`, `PimoroniPresto` or `LinuxInput`
 
 Build it with `make doc`, which runs Doxygen in Docker and writes it to `doc/`.
 
