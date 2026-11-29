@@ -11,8 +11,10 @@
  * @ingroup Application
  *
  * It's an LED of picofuse's hardware, which can be a pin which is on or off, a pin
- * driven by PWM, which can be dimmed, a chain of NeoPixels, which can each be colored,
- * the LED of a Pico W's Wi-Fi chip, or a Linux LED device.
+ * driven by PWM, which can be dimmed, an RGB LED on three pins driven by PWM, which
+ * can be colored, a chain of NeoPixels, which can each be colored, the LED of a Pico
+ * W's Wi-Fi chip, or a Linux LED device. A device can have lights of its own too, such
+ * as -[PimoroniDisplayPack light].
  *
  * \code
  * NXLight *light = [NXLight default];
@@ -20,9 +22,10 @@
  * [light blinkWithInterval:250 * NXMillisecond repeats:YES];
  * \endcode
  *
- * Only a chain of NeoPixels has colors: any other light takes a color as a brightness,
- * from how bright the color looks, times its opacity. Only PWM and NeoPixels can be
- * dimmed: any other light is on at any brightness but zero.
+ * Only an RGB LED and a chain of NeoPixels have colors: any other light takes a color
+ * as a brightness, from how bright the color looks, times its opacity. Only PWM, RGB
+ * and NeoPixels can be dimmed: any other light is on at any brightness but zero. An RGB
+ * LED or a NeoPixel turned on is white, and dimming one keeps its color.
  *
  * A light blinks while an application which NXApplicationMain started runs, as its run
  * loop polls picofuse's hardware, which turns it on and off. Only one blink is running for a light at a
@@ -37,8 +40,9 @@
 @interface NXLight : NXObject {
 @private
   void *_led;     ///< picofuse's LED
-  void *_gpio;    ///< The pin, if the light made it, or NULL
-  void *_pwm;     ///< The PWM, if the light made it, or NULL
+  void *_gpio[3]; ///< The pins, if the light made them, or NULL
+  void *_pwm[3];  ///< The PWMs, if the light made them, or NULL
+  id _owner;      ///< What owns the LED, if the light didn't make it, which is retained
   uint8_t _count; ///< The number of LEDs
 }
 
@@ -63,6 +67,22 @@
  * @return The light, which is off, or nil if the pin can't be driven by PWM.
  */
 + (NXLight *)pwmWithPin:(uint8_t)pin;
+
+/**
+ * @brief Returns an RGB LED on three pins of bank 0 driven by PWM, which can be colored
+ * and dimmed.
+ * @param red The red LED's pin.
+ * @param green The green LED's pin.
+ * @param blue The blue LED's pin.
+ * @param inverted NO if a pin's LED is lit by a high output, as where they share a
+ * cathode, or YES if it's lit by a low one, as where they share an anode.
+ * @return The light, which is off, or nil if a pin can't be driven by PWM, or two are
+ * the same.
+ */
++ (NXLight *)rgbWithRedPin:(uint8_t)red
+                  greenPin:(uint8_t)green
+                   bluePin:(uint8_t)blue
+                  inverted:(BOOL)inverted;
 
 /**
  * @brief Returns a chain of NeoPixels, or WS2812s, whose data is on a pin of bank 0.
