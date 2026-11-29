@@ -56,8 +56,9 @@ typedef enum {
  * Objects are written as a tree: one which is reached twice is written twice, and the
  * maximum depth stops a cycle. The first error sticks: after it, encoding and decoding
  * do nothing and give zero or nil, and failed and failure say what it was. JSON is
- * read whole before anything is decoded, as keys can be in any order. A string with a
- * \\u escape of a UTF-16 surrogate pair can't be read. Floating point numbers are written
+ * read whole before anything is decoded, as keys can be in any order. A character above
+ * U+FFFF is written as UTF-8, and read from UTF-8 or from a \\u escape of a UTF-16
+ * surrogate pair. Floating point numbers are written
  * with picofuse's printf, which writes 9 significant digits at most, so a float32 reads
  * back as it was, but a float64 only to 9 digits.
  *
