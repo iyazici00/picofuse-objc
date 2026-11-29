@@ -222,11 +222,19 @@ static size_t index_of(NXArray *array, id object) {
 
 @implementation NXApplication (Private)
 
-// A HID event goes to the source it's from, if it's still attached, and is then freed
+// A HID event goes to the source it's from, if it's still attached, and is then freed.
+// One from a device which was deregistered since it was queued isn't handled, as a
+// source which detaches and another which attaches can have the same device slot.
 - (BOOL)handleHIDEvent:(sys_event_t)event {
   hid_t *hid = _hid;
   if (hid == NULL || !hid_event_owned(hid, event)) {
     return NO;
+  }
+  // From a device which has gone since it was queued, even if its slot's another's
+  // now, so it isn't handled
+  if (!hid_event_current(event)) {
+    hid_event_free(event);
+    return YES;
   }
   id<NXEventSourcePrivate> source = nil;
   @synchronized(self) {

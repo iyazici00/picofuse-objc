@@ -581,11 +581,24 @@ objc_test(graphics_001
 )
 
 # SDLInput: keys and the mouse on a hidden SDL window as NXKeyEvents and NXMoveEvents,
-# and quitting, where there's SDL
-objc_test(graphics_002
-    graphics_002/main.m
-    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-graphics
-)
+# quitting, and replacing the input while its events are queued, where there's SDL. It
+# uses SDL directly on a host, so it's only built where SDL is, and on a board it's
+# only inputs which can't be made.
+if(CMAKE_CROSSCOMPILING)
+    objc_test(graphics_002
+        graphics_002/main.m
+        LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-graphics
+    )
+else()
+    pkg_check_modules(TEST_SDL2 QUIET IMPORTED_TARGET sdl2)
+    if(TEST_SDL2_FOUND)
+        objc_test(graphics_002
+            graphics_002/main.m
+            LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-graphics
+                      PkgConfig::TEST_SDL2
+        )
+    endif()
+endif()
 
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says

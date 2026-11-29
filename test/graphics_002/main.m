@@ -1,7 +1,9 @@
 // SDLInput, on a hidden SDL window where there's SDL: keys, with Shift, and the left
 // mouse button pressed, dragged and released, pushed onto SDL's queue, are NXKeyEvents
 // and NXMoveEvents for its target, and quitting terminates the application with status
-// 0. Where there's no SDL, as on a Pico, it's only inputs which can't be made.
+// 0. Then an input replaced on its first key, while its next key and a quit are queued,
+// which neither the replacement gets: its device's slot is the old one's. Where there's
+// no SDL, as on a Pico, it's only inputs which can't be made.
 #define SDL_MAIN_HANDLED // so SDL doesn't rename main
 #include <Graphics/Graphics.h>
 #include <picofuse/dev/sdl.h>
@@ -83,6 +85,61 @@ static void button(Uint32 type, Sint32 x, Sint32 y) {
 
 @end
 
+// Replaces its input with another on the first key, while more are queued
+@interface Replacer : NXObject <NXApplicationDelegate> {
+@public
+  SDLInput *first;
+  SDLInput *second;
+  int firsts;
+  int seconds;
+}
+@end
+
+@implementation Replacer
+
+- (void)input:(NXInputEvent *)event {
+  if ([event source] == second) {
+    seconds++;
+    return;
+  }
+  test_assert([event source] == first);
+  if (firsts++ == 0) {
+    NXApplication *application = [NXApplication sharedApplication];
+    [application detachEventSource:first];
+    second = [[SDLInput inputWithTarget:self selector:@selector(input:)] retain];
+    test_assert([application attachEventSource:second] && [second isAttached]);
+  }
+}
+
+- (void)stop:(NXTimer *)timer {
+  (void)timer;
+  [[NXApplication sharedApplication] terminateWithStatus:7];
+}
+
+#if !defined(SYSTEM_NAME_PICO)
+- (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
+  (void)application;
+  (void)reset;
+  SDL_PumpEvents();
+  SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+  key(SDL_KEYDOWN, SDL_SCANCODE_A);
+  key(SDL_KEYDOWN, SDL_SCANCODE_B);
+  SDL_Event quit = {.type = SDL_QUIT};
+  push(quit);
+  test_assert([[NXTimer timerWithInterval:300 * NXMillisecond
+                                  repeats:NO
+                                   target:self
+                                 selector:@selector(stop:)] schedule]);
+}
+#endif
+
+- (void)dealloc {
+  [second release];
+  [super dealloc];
+}
+
+@end
+
 test_main(0) {
   NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
   Listener *listener = [[Listener new] autorelease];
@@ -135,6 +192,19 @@ test_main(0) {
 
   [application detachEventSource:another];
   [application detachEventSource:listener->input];
+
+  // Replaced on its first key: the next key and the quit were queued for the first
+  // input's device, so the second, which has its slot, gets neither, and it runs until
+  // it's stopped
+  Replacer *replacer = [[Replacer new] autorelease];
+  replacer->first = [SDLInput inputWithTarget:replacer selector:@selector(input:)];
+  test_assert([application attachEventSource:replacer->first]);
+  [application setDelegate:replacer];
+  test_assert([application run] == 7);
+  sys_printf("[graphics_002] %d for the first, %d for the second\n", replacer->firsts,
+             replacer->seconds);
+  test_assert(replacer->firsts == 1 && replacer->seconds == 0);
+  [application detachEventSource:replacer->second];
   [application setDelegate:nil];
   [pool release];
 }
