@@ -9,6 +9,30 @@
 
 static NXApplication *shared = nil;
 
+// Other frameworks' poll functions: set once each, before the count which publishes it
+#define NXAPPLICATION_POLLS 4
+static void (*polls[NXAPPLICATION_POLLS])(void) = {NULL};
+static sys_atomic_t poll_count = {0};
+
+BOOL NXApplicationAddPoll(void (*poll)(void)) {
+  if (poll == NULL) {
+    return NO;
+  }
+  BOOL added = NO;
+  @synchronized([NXApplication class]) {
+    uint32_t count = sys_atomic_get(&poll_count);
+    for (uint32_t i = 0; i < count && !added; i++) {
+      added = polls[i] == poll;
+    }
+    if (!added && count < NXAPPLICATION_POLLS) {
+      polls[count] = poll;
+      sys_atomic_set(&poll_count, count + 1);
+      added = YES;
+    }
+  }
+  return added;
+}
+
 @interface NXApplication (Private)
 - (BOOL)handleHIDEvent:(sys_event_t)event;
 - (void)pollHID;
@@ -219,7 +243,8 @@ static size_t index_of(NXArray *array, id object) {
   return YES;
 }
 
-// On worker 0, about every 50 ms: HID, and the hardware, which feeds the watchdog
+// On worker 0, after each event there, or every 50 ms without one: HID, the hardware,
+// which feeds the watchdog, and other frameworks' poll functions
 - (void)pollHID {
   hid_t *hid = _hid;
   if (hid != NULL) {
@@ -227,6 +252,10 @@ static size_t index_of(NXArray *array, id object) {
   }
   if (_hardware) {
     hw_poll();
+  }
+  uint32_t count = sys_atomic_get(&poll_count);
+  for (uint32_t i = 0; i < count; i++) {
+    polls[i]();
   }
 }
 

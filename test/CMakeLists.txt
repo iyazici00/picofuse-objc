@@ -574,6 +574,12 @@ objc_test(application_008
     LIBRARIES picofuse-objc-foundation picofuse-objc-application
 )
 
+# NXDisplay and NXGraphicsContext: drawing on a hidden SDL window, where there's SDL
+objc_test(graphics_001
+    graphics_001/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-graphics
+)
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.

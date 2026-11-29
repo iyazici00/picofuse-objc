@@ -16,3 +16,8 @@
 - (void)terminateWithSignal:(int)signal;
 
 @end
+
+// For other frameworks, such as Graphics: adds a function the run loop calls on worker 0
+// each time it polls, after HID, which is after each event it dispatches there, or
+// every 50 ms without one. Adding one twice adds it once. Returns NO if there's no room.
+BOOL NXApplicationAddPoll(void (*poll)(void));

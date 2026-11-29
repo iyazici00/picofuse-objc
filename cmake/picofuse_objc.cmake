@@ -53,12 +53,15 @@ endif()
 
 # picofuse_objc_executable(NAME <target>
 #                          SOURCES <file> ...
+#                          [FRAMEWORKS <framework> ...]
 #                          [LIBRARIES <lib> ...]
 #                          [VERSION <version>])
 #
 # Builds SOURCES into <target> (<target>.elf for a board), linked against the
-# Application framework, and so Foundation and the runtime, and any other
-# installed LIBRARIES. NAME and VERSION are what the program reports as its name
+# Application framework, and so Foundation and the runtime, any other FRAMEWORKS,
+# such as Graphics, and any other installed LIBRARIES. A framework is linked with
+# what it needs, such as picofuse's drivers for Graphics, and only the parts of it
+# the program uses are. NAME and VERSION are what the program reports as its name
 # and version on a board. It's a macro, as the first call sets the compiler and
 # linker up in the calling directory.
 macro(picofuse_objc_executable)
@@ -96,10 +99,21 @@ macro(picofuse_objc_executable)
 endmacro()
 
 function(_picofuse_objc_executable)
-    cmake_parse_arguments(_ARG "" "NAME;VERSION" "LIBRARIES;SOURCES" ${ARGN})
+    cmake_parse_arguments(_ARG "" "NAME;VERSION" "FRAMEWORKS;LIBRARIES;SOURCES" ${ARGN})
     if(NOT _ARG_NAME OR NOT _ARG_SOURCES)
         message(FATAL_ERROR "picofuse_objc_executable: NAME and SOURCES are required")
     endif()
+
+    # Each framework's library, such as picofuse-objc-graphics for Graphics
+    set(_frameworks)
+    foreach(_framework IN LISTS _ARG_FRAMEWORKS)
+        string(TOLOWER "${_framework}" _framework)
+        if(NOT EXISTS "${PICOFUSE_PREFIX}/lib/${PICOFUSE_TARGET}/pkgconfig/picofuse-objc-${_framework}.pc")
+            message(FATAL_ERROR "picofuse_objc_executable: no ${_framework} framework in "
+                "${PICOFUSE_PREFIX} for ${PICOFUSE_TARGET}")
+        endif()
+        list(APPEND _frameworks picofuse-objc-${_framework})
+    endforeach()
     set(_version)
     if(_ARG_VERSION)
         set(_version VERSION ${_ARG_VERSION})
@@ -107,7 +121,7 @@ function(_picofuse_objc_executable)
     picofuse_executable(
         NAME ${_ARG_NAME}
         ${_version}
-        LIBRARIES picofuse-objc-application ${_ARG_LIBRARIES}
+        LIBRARIES ${_frameworks} picofuse-objc-application ${_ARG_LIBRARIES}
         SOURCES ${_ARG_SOURCES}
     )
 endfunction()
