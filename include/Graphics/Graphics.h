@@ -6,7 +6,7 @@
  *
  * Displays, which the application redraws when they've changed, and drawing on them.
  * NXDisplay is what every display shares. Each display is a class of its own, named
- * after it, in the Devices framework, such as SDLDisplay or PimoroniInkyPack.
+ * after it, in the Devices framework, such as SDLWindow or PimoroniInkyPack.
  */
 #pragma once
 #include <Application/Application.h>

@@ -1,7 +1,9 @@
-// Bounces a square around a display until it's interrupted: a window on a Mac or Linux,
-// or the whole screen on Linux without a window system, or on a board, a Pimoroni
-// Presto, at 480x480 and 200 MHz, or else a Pimoroni Pico Display Pack. Only the square's old and new places are drawn each time it moves, and on
-// a Display Pack, its LED changes color each time the square bounces. In a window,
+// Bounces a square around a display until it's interrupted, the one it's built for
+// (BOUNCE_DISPLAY in CMake, or make): a window on a Mac or Linux (sdl), the whole
+// screen on Linux without a window system (drm), a Pimoroni Presto at 480x480 and
+// 200 MHz, whose touchscreen drags it (presto), or a Pimoroni Pico Display Pack
+// (displaypack). Only the square's old and new places are drawn each time it moves, and
+// on a Display Pack, its LED changes color each time the square bounces. In a window,
 // clicking or dragging moves the square to the pointer, and it stays there until two
 // seconds after it's let go, and Escape, or closing the window, quits. On Linux,
 // --input names an input device, such as a touchscreen or a mouse, which does the
@@ -9,6 +11,8 @@
 // mounted turned, which a mouse's pointer moves over the way it's seen, at
 // --pointer-speed. A mouse's pointer is shown where it hovers. A touchscreen isn't
 // turned with it, as on a Raspberry Pi's DSI display, whose points are the picture's.
+// It runs a worker on every core, so it's moved, dragged and drawn at once, and the
+// watchdog, where there's one, resets it if the run loop stops.
 #include <Devices/Devices.h>
 
 #define SQUARE 24
@@ -22,7 +26,7 @@
 @private
   NXDisplay *_display;
   NXLight *_light; // the display's own, if it has one
-  id _input;       // the window's keyboard and mouse, if it has them
+  id _input;       // a Linux input device, if one's named
   BOOL _held;      // the mouse button's pressed, so it follows the pointer
   BOOL _hovering;  // a mouse's pointer is shown, at _cursor
   NXRect _cursor;
@@ -57,35 +61,47 @@
   [super dealloc];
 }
 
-// The display for where it runs, which is all that's linked: a window, or else the
-// whole screen, turned
-+ (NXDisplay *)displayWithRotation:(uint16_t)rotation {
-#if defined(SYSTEM_NAME_PICO)
+// The display it's built for, which is all that's linked, with its own keyboard and
+// mouse, or touchscreen, if it has them, sent to the target
++ (NXDisplay *)displayWithRotation:(uint16_t)rotation target:(id)target {
+#if BOUNCE_DISPLAY_SDL
   (void)rotation;
-  NXDisplay *presto = [PimoroniPresto prestoWithSize:480 rotation:0 clock:PimoroniPrestoClock200MHz];
-  return presto != nil ? presto : [PimoroniDisplayPack displayPack];
+  SDLWindow *window = [SDLWindow windowWithTitle:@"bounce" size:NXMakeSize(320, 240)];
+  [window setTarget:target selector:@selector(input:)];
+  return window;
+#elif BOUNCE_DISPLAY_DRM
+  (void)target;
+  return [DRMDisplay displayWithDevice:nil rotation:rotation];
+#elif BOUNCE_DISPLAY_PRESTO
+  (void)rotation;
+  PimoroniPresto *presto = [PimoroniPresto prestoWithSize:480
+                                                 rotation:0
+                                                    clock:PimoroniPrestoClock200MHz];
+  [presto setTarget:target selector:@selector(input:)];
+  return presto;
+#elif BOUNCE_DISPLAY_DISPLAYPACK
+  (void)rotation;
+  (void)target;
+  return [PimoroniDisplayPack displayPack];
 #else
-  NXDisplay *display = [SDLDisplay displayWithTitle:@"bounce" size:NXMakeSize(320, 240)];
-  return display != nil ? display : [DRMDisplay displayWithDevice:nil rotation:rotation];
+#error "BOUNCE_DISPLAY isn't sdl, drm, presto or displaypack"
 #endif
 }
 
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
   (void)reset;
   uint16_t rotation = (uint16_t)[[[application flags] objectForKey:@"rotate"] unsignedInt32Value];
-  _display = [[[self class] displayWithRotation:rotation] retain];
+  _display = [[[self class] displayWithRotation:rotation target:self] retain];
   if (_display == nil || ![application attachDisplay:_display]) {
     NXLog(@"There's no display");
     [application terminateWithStatus:1];
     return;
   }
   [_display setDelegate:self];
-#if defined(SYSTEM_NAME_PICO)
-  if ([_display isKindOfClass:[PimoroniDisplayPack class]]) {
-    _light = [[(PimoroniDisplayPack *)_display light] retain];
-  }
-#else
-  // A Linux input device, if it's named, or else the window's
+#if BOUNCE_DISPLAY_DISPLAYPACK
+  _light = [[(PimoroniDisplayPack *)_display light] retain];
+#elif !defined(SYSTEM_NAME_PICO)
+  // A Linux input device, if it's named, as well as the window's
   NXString *device = [[application flags] objectForKey:@"input"];
   if ([device length] > 0) {
     LinuxInput *input = [LinuxInput inputWithPath:device target:self selector:@selector(input:)];
@@ -93,12 +109,9 @@
     [input setPointerSpeed:[[[application flags] objectForKey:@"pointer-speed"] float32Value]];
     [input setExclusive:YES];
     _input = [input retain];
-  } else if ([_display isKindOfClass:[SDLDisplay class]]) {
-    _input = [[SDLInput inputWithTarget:self selector:@selector(input:)] retain];
-  }
-  if (([device length] > 0 && _input == nil) ||
-      (_input != nil && ![application attachEventSource:_input])) {
-    NXLog(@"Input %@ can't be read", [device length] > 0 ? device : @"from the window");
+    if (_input == nil || ![application attachEventSource:_input]) {
+      NXLog(@"Input %@ can't be read", device);
+    }
   }
 #endif
   NXSize size = [_display size];
@@ -134,38 +147,54 @@ static BOOL _bounce(float *position, float *velocity, float limit) {
 // Moved for the time since it last was, so it moves as smoothly as the display can
 // show it, however often that is, and turned back at the edges: where it was and
 // where it is are drawn again once it's moved a pixel
+// It's moved, dragged and drawn on any of the workers, so where it is is changed and
+// read under its lock, and drawn again, and its light changed, outside it.
 - (void)move:(NXTimer *)timer {
   (void)timer;
-  uint64_t now = sys_timestamp_ms();
-  float ms = (float)(now - _moved > MAX_MS ? MAX_MS : now - _moved);
-  _moved = now;
-  if (_held || now < _rest) {
-    return; // it's being moved, or resting where it was let go
-  }
   NXSize size = [_display size];
-  _x += _vx * ms;
-  _y += _vy * ms;
-  BOOL bounced = _bounce(&_x, &_vx, (float)(size.width - SQUARE));
-  bounced = _bounce(&_y, &_vy, (float)(size.height - SQUARE)) || bounced;
+  NXRect was, is;
+  BOOL bounced;
+  size_t bounces;
+  @synchronized(self) {
+    uint64_t now = sys_timestamp_ms();
+    float ms = (float)(now - _moved > MAX_MS ? MAX_MS : now - _moved);
+    _moved = now;
+    if (_held || now < _rest) {
+      return; // it's being moved, or resting where it was let go
+    }
+    _x += _vx * ms;
+    _y += _vy * ms;
+    bounced = _bounce(&_x, &_vx, (float)(size.width - SQUARE));
+    bounced = _bounce(&_y, &_vy, (float)(size.height - SQUARE)) || bounced;
+    bounces = bounced ? _bounces++ : 0;
+    was = _square;
+    _square.origin = NXMakePoint((int16_t)_x, (int16_t)_y);
+    is = _square;
+  }
   if (bounced && _light != nil) {
     NXArray *colors = [NXArray arrayWithObjects:[NXColor redColor], [NXColor greenColor],
                                                 [NXColor blueColor], nil];
-    [_light setColor:[[colors objectAtIndex:_bounces++ % [colors count]] colorWithOpacity:0.25f]];
+    [_light setColor:[[colors objectAtIndex:bounces % [colors count]] colorWithOpacity:0.25f]];
   }
-  NXPoint origin = NXMakePoint((int16_t)_x, (int16_t)_y);
-  if (origin.x != _square.origin.x || origin.y != _square.origin.y) {
-    [_display setNeedsDisplayInRect:_square];
-    _square.origin = origin;
-    [_display setNeedsDisplayInRect:_square];
+  if (is.origin.x != was.origin.x || is.origin.y != was.origin.y) {
+    [_display setNeedsDisplayInRect:was];
+    [_display setNeedsDisplayInRect:is];
   }
 }
 
 - (void)display:(NXDisplay *)display drawRect:(NXRect)rect inContext:(NXGraphicsContext *)context {
   (void)display;
+  NXRect square, cursor;
+  BOOL hovering;
+  @synchronized(self) {
+    square = _square;
+    cursor = _cursor;
+    hovering = _hovering;
+  }
   [context fillRect:rect withColor:[NXColor colorWithHex:@"#203040"]];
-  [context fillRect:_square withColor:[NXColor colorWithHex:@"#FF8000"]];
-  if (_hovering) {
-    [context fillRect:_cursor withColor:[NXColor whiteColor]];
+  [context fillRect:square withColor:[NXColor colorWithHex:@"#FF8000"]];
+  if (hovering) {
+    [context fillRect:cursor withColor:[NXColor whiteColor]];
   }
 }
 
@@ -183,31 +212,45 @@ static BOOL _bounce(float *position, float *velocity, float limit) {
   if ([event isKindOfClass:[NXMoveEvent class]] &&
       [(NXMoveEvent *)event phase] == NXMovePhaseHover) {
     NXPoint point = [(NXMoveEvent *)event point];
-    if (_hovering) {
-      [_display setNeedsDisplayInRect:_cursor];
+    NXRect was, is;
+    BOOL hovered;
+    @synchronized(self) {
+      was = _cursor;
+      hovered = _hovering;
+      _cursor = NXMakeRect((int16_t)(point.x - CURSOR / 2), (int16_t)(point.y - CURSOR / 2),
+                           CURSOR, CURSOR);
+      _hovering = YES;
+      is = _cursor;
     }
-    _cursor = NXMakeRect((int16_t)(point.x - CURSOR / 2), (int16_t)(point.y - CURSOR / 2), CURSOR,
-                         CURSOR);
-    _hovering = YES;
-    [_display setNeedsDisplayInRect:_cursor];
+    if (hovered) {
+      [_display setNeedsDisplayInRect:was];
+    }
+    [_display setNeedsDisplayInRect:is];
     return;
   }
-  if ([event isKindOfClass:[NXMoveEvent class]]) {
+  // Dragged by the first finger, or a mouse, which is slot 0: a second finger's
+  // ignored, so lifting it doesn't let go
+  if ([event isKindOfClass:[NXMoveEvent class]] && [(NXMoveEvent *)event slot] == 0) {
     NXMoveEvent *move = (NXMoveEvent *)event;
-    _held = [move phase] != NXMovePhaseEnded;
-    if (!_held) {
-      _rest = sys_timestamp_ms() + REST_MS;
-    }
     NXSize size = [_display size];
     NXPoint point = [move point];
     int16_t x = (int16_t)(point.x - SQUARE / 2), y = (int16_t)(point.y - SQUARE / 2);
     x = x < 0 ? 0 : x + SQUARE > size.width ? (int16_t)(size.width - SQUARE) : x;
     y = y < 0 ? 0 : y + SQUARE > size.height ? (int16_t)(size.height - SQUARE) : y;
-    [_display setNeedsDisplayInRect:_square];
-    _square.origin = NXMakePoint(x, y);
-    _x = x;
-    _y = y;
-    [_display setNeedsDisplayInRect:_square];
+    NXRect was, is;
+    @synchronized(self) {
+      _held = [move phase] != NXMovePhaseEnded;
+      if (!_held) {
+        _rest = sys_timestamp_ms() + REST_MS;
+      }
+      was = _square;
+      _square.origin = NXMakePoint(x, y);
+      _x = x;
+      _y = y;
+      is = _square;
+    }
+    [_display setNeedsDisplayInRect:was];
+    [_display setNeedsDisplayInRect:is];
   }
 }
 
@@ -221,6 +264,8 @@ static BOOL _bounce(float *position, float *velocity, float limit) {
 @end
 
 int main(int argc, char *argv[]) {
-  return NXApplicationMain(argc, argv, NXApplicationFeatureSignals | NXApplicationFeatureStdioUSB,
+  return NXApplicationMain(argc, argv,
+                           NXApplicationFeatureMulticore | NXApplicationFeatureWatchdog |
+                               NXApplicationFeatureSignals | NXApplicationFeatureStdioUSB,
                            [Bouncer class]);
 }

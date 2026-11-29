@@ -31,7 +31,7 @@
 /**
  * @brief A display, which the application redraws when it has changed, while it's
  * attached with -[NXApplication attachDisplay:]. Each kind of display is a subclass of
- * its own, such as SDLDisplay, so this isn't made itself.
+ * its own, such as SDLWindow, so this isn't made itself.
  * @ingroup Graphics
  *
  * It's drawn by its delegate, on worker 0, once it has changed, at most as often as its
@@ -40,7 +40,7 @@
  * asked to draw all of it.
  *
  * \code
- * SDLDisplay *display = [SDLDisplay displayWithTitle:@"demo" size:NXMakeSize(320, 240)];
+ * SDLWindow *display = [SDLWindow windowWithTitle:@"demo" size:NXMakeSize(320, 240)];
  * [display setDelegate:self];
  * [[NXApplication sharedApplication] attachDisplay:display];
  * \endcode

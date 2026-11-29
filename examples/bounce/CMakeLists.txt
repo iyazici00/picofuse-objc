@@ -1,6 +1,5 @@
-# Bounces a square around a display until it's interrupted: a window on a Mac or
-# Linux, or the screen on Linux without one, or a Pimoroni Pico Display Pack on a
-# board. Built as examples/helloworld is.
+# Bounces a square around a display until it's interrupted, the one BOUNCE_DISPLAY
+# names, which is all that's linked. Built as examples/helloworld is.
 cmake_minimum_required(VERSION 3.20)
 
 # The installation they're in, wherever it was unpacked, which has picofuse's helper,
@@ -14,4 +13,8 @@ include("${PICOFUSE_PREFIX}/cmake/picofuse_objc.cmake")
 
 project(bounce C)
 
+# The display it's built for - see definitions.cmake
+include(${CMAKE_CURRENT_LIST_DIR}/definitions.cmake)
+
 picofuse_objc_executable(NAME bounce SOURCES main.m FRAMEWORKS Devices)
+target_compile_definitions(bounce PRIVATE ${EXAMPLE_DEFINITIONS})

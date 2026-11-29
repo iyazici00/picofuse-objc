@@ -55,7 +55,7 @@ typedef enum {
 }
 
 /**
- * @brief Returns what sent it, such as an SDLInput.
+ * @brief Returns what sent it, such as an SDLWindow.
  */
 - (id)source;
 

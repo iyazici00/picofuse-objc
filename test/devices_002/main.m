@@ -1,12 +1,11 @@
-// SDLInput, on a hidden SDL window where there's SDL: keys, with Shift, and the left
-// mouse button pressed, dragged and released, pushed onto SDL's queue, are NXKeyEvents
-// and NXMoveEvents for its target, with a hover after, and quitting terminates the
-// application with status 0. Then an input replaced on its first key, while its next key and a quit are queued,
-// which neither the replacement gets: its device's slot is the old one's. Where there's
-// no SDL, as on a Pico, it's only inputs which can't be made.
+// SDLWindow, hidden, where there's SDL: keys, with Shift, and the left mouse button
+// pressed, dragged and released, pushed onto SDL's queue, are NXKeyEvents and
+// NXMoveEvents for its target, with a hover after, and quitting terminates the
+// application with status 0. Then its target changed on its first key, while its next
+// key and a quit are queued: the next key goes to the new target, and the quit still
+// quits. Where there's no SDL, as on a Pico, it's only a window which can't be made.
 #define SDL_MAIN_HANDLED // so SDL doesn't rename main
 #include <Devices/Devices.h>
-#include <picofuse/dev/sdl.h>
 #include <test/test.h>
 #if !defined(SYSTEM_NAME_PICO)
 #include <SDL.h>
@@ -15,7 +14,7 @@
 @interface Listener : NXObject <NXApplicationDelegate> {
 @public
   NXArray *events;
-  SDLInput *input;
+  SDLWindow *window;
 }
 @end
 
@@ -36,7 +35,7 @@
 }
 
 - (void)input:(NXInputEvent *)event {
-  test_assert([event source] == input);
+  test_assert([event source] == window);
   @synchronized(self) {
     [events appendObject:event];
   }
@@ -64,7 +63,6 @@ static void button(Uint32 type, Sint32 x, Sint32 y) {
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
   (void)application;
   (void)reset;
-  test_assert([input isAttached]);
   SDL_PumpEvents();
   SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT); // the window's own
   key(SDL_KEYDOWN, SDL_SCANCODE_LSHIFT);
@@ -89,35 +87,23 @@ static void button(Uint32 type, Sint32 x, Sint32 y) {
 
 @end
 
-// Replaces its input with another on the first key, while more are queued
-@interface Replacer : NXObject <NXApplicationDelegate> {
+// Changes the window's target to another on the first key, while more are queued
+@interface Changer : NXObject <NXApplicationDelegate> {
 @public
-  SDLInput *first;
-  SDLInput *second;
-  int firsts;
-  int seconds;
+  SDLWindow *window;
+  Changer *other;
+  int keys;
 }
 @end
 
-@implementation Replacer
+@implementation Changer
 
 - (void)input:(NXInputEvent *)event {
-  if ([event source] == second) {
-    seconds++;
-    return;
+  test_assert([event source] == window);
+  if ([event isKindOfClass:[NXKeyEvent class]] && [(NXKeyEvent *)event isPressed] &&
+      keys++ == 0 && other != nil) {
+    test_assert([window setTarget:other selector:@selector(input:)]);
   }
-  test_assert([event source] == first);
-  if (firsts++ == 0) {
-    NXApplication *application = [NXApplication sharedApplication];
-    [application detachEventSource:first];
-    second = [[SDLInput inputWithTarget:self selector:@selector(input:)] retain];
-    test_assert([application attachEventSource:second] && [second isAttached]);
-  }
-}
-
-- (void)stop:(NXTimer *)timer {
-  (void)timer;
-  [[NXApplication sharedApplication] terminateWithStatus:7];
 }
 
 #if !defined(SYSTEM_NAME_PICO)
@@ -130,48 +116,37 @@ static void button(Uint32 type, Sint32 x, Sint32 y) {
   key(SDL_KEYDOWN, SDL_SCANCODE_B);
   SDL_Event quit = {.type = SDL_QUIT};
   push(quit);
-  test_assert([[NXTimer timerWithInterval:300 * NXMillisecond
-                                  repeats:NO
-                                   target:self
-                                 selector:@selector(stop:)] schedule]);
 }
 #endif
-
-- (void)dealloc {
-  [second release];
-  [super dealloc];
-}
 
 @end
 
 test_main(0) {
   NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
-  Listener *listener = [[Listener new] autorelease];
-  test_assert([SDLInput inputWithTarget:nil selector:@selector(input:)] == nil);
-  test_assert([SDLInput inputWithTarget:listener selector:@selector(event)] == nil);
-  listener->input = [SDLInput inputWithTarget:listener selector:@selector(input:)];
-  test_assert(listener->input != nil && ![listener->input isAttached]);
-
-  // SDL starts with a display
-  NXDisplay *display = [[[NXDisplay alloc]
-      initWithDisplay:dev_sdl_init("devices_002", (pix_size_t){.w = 32, .h = 32},
-                                   PIX_FMT_RGB888, dev_sdl_hidden)] autorelease];
-  sys_printf("[devices_002] %s SDL\n", display != nil ? "with" : "without");
-  if (display == nil) {
+  SDLWindow *window = [[[SDLWindow alloc] initWithTitle:@"devices_002"
+                                                   size:NXMakeSize(32, 32)
+                                                 hidden:YES] autorelease];
+  sys_printf("[devices_002] %s SDL\n", window != nil ? "with" : "without");
+  if (window == nil) {
+    test_assert([SDLWindow windowWithTitle:nil size:NXMakeSize(32, 32)] == nil);
     [pool release];
     return;
   }
+  // There's one window at a time, and one with no size isn't made
+  test_assert([SDLWindow windowWithTitle:nil size:NXMakeSize(32, 32)] == nil);
+
+  // A target needs a method which takes one object; nil is none
+  Listener *listener = [[Listener new] autorelease];
+  listener->window = window;
+  test_assert(![window setTarget:listener selector:@selector(event)]);
+  test_assert(![window setTarget:listener selector:NULL]);
+  test_assert([window setTarget:nil selector:NULL]);
+  test_assert([window setTarget:listener selector:@selector(input:)]);
 
   NXApplication *application = [NXApplication sharedApplication];
-  test_assert([application attachEventSource:listener->input]);
-  // There's one SDL keyboard and mouse: a second attached after the first can't start,
-  // so it's detached when the application runs
-  SDLInput *another = [SDLInput inputWithTarget:listener selector:@selector(input:)];
-  test_assert([application attachEventSource:another]);
+  test_assert([application attachDisplay:window]);
   [application setDelegate:listener];
   test_assert([application run] == 0); // quitting
-  test_assert(![listener->input isAttached] && ![another isAttached]);
-  test_assert([application attachEventSource:another]); // as it was detached
 
   // Shift and A, with A shifted, then the mouse
   NXArray *events = listener->events;
@@ -196,22 +171,23 @@ test_main(0) {
   test_assert([began point].x == 3 && [began point].y == 4 && [began slot] == 0);
   test_assert([moved phase] == NXMovePhaseMoved && [moved point].x == 5 && [moved point].y == 6);
   test_assert([ended phase] == NXMovePhaseEnded);
+  [application detachDisplay:window];
 
-  [application detachEventSource:another];
-  [application detachEventSource:listener->input];
-
-  // Replaced on its first key: the next key and the quit were queued for the first
-  // input's device, so the second, which has its slot, gets neither, and it runs until
-  // it's stopped
-  Replacer *replacer = [[Replacer new] autorelease];
-  replacer->first = [SDLInput inputWithTarget:replacer selector:@selector(input:)];
-  test_assert([application attachEventSource:replacer->first]);
-  [application setDelegate:replacer];
-  test_assert([application run] == 7);
-  sys_printf("[devices_002] %d for the first, %d for the second\n", replacer->firsts,
-             replacer->seconds);
-  test_assert(replacer->firsts == 1 && replacer->seconds == 0);
-  [application detachEventSource:replacer->second];
+  // Its target changed on its first key: the second goes to the new one, and quitting
+  // still quits
+  Changer *first = [[Changer new] autorelease];
+  Changer *second = [[Changer new] autorelease];
+  first->window = second->window = window;
+  first->other = second;
+  test_assert([window setTarget:first selector:@selector(input:)]);
+  test_assert([application attachDisplay:window]);
+  [application setDelegate:first];
+  test_assert([application run] == 0);
+  sys_printf("[devices_002] %d keys for the first, %d for the second\n", first->keys,
+             second->keys);
+  test_assert(first->keys == 1 && second->keys == 1);
+  [application detachDisplay:window];
+  test_assert([window setTarget:nil selector:NULL]);
   [application setDelegate:nil];
   [pool release];
 }

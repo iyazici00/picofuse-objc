@@ -17,10 +17,14 @@ typedef enum {
 
 /**
  * @brief Pimoroni's Presto: a 480x480 color display, as 240x240 doubled, in SRAM, or
- * 480x480, in two framebuffers in PSRAM which swap, so it doesn't tear.
+ * 480x480, in two framebuffers in PSRAM which swap, so it doesn't tear, and its
+ * touchscreen.
  * @ingroup Devices
  *
- * Its backlight is on when it's made, and can be changed with -backlight. Setting the
+ * Its backlight is on when it's made, and can be changed with -backlight. With a
+ * target, set with -setTarget:selector:, each touch while it's attached with
+ * -[NXApplication attachDisplay:] is an NXMoveEvent, in the display's pixels, for up to
+ * two fingers, in slots 0 and 1. Setting the
  * system clock changes the clock of peripherals such as UARTs, SPI and PWM, so make it
  * before they're set up.
  *
@@ -34,6 +38,10 @@ typedef enum {
 @interface PimoroniPresto : NXDisplay {
 @private
   void *_presto; ///< picofuse's dev_presto_t
+  id _target;    ///< Retained, or nil
+  SEL _selector; ///< Has an NXInputEvent as its argument
+  void *_hid;    ///< The application's HID while it's attached, or NULL
+  void *_device; ///< picofuse's touch HID device while it's attached, with a target
 }
 
 /**
@@ -60,5 +68,15 @@ typedef enum {
  * the Presto, so it's there while the light is.
  */
 - (NXLight *)backlight;
+
+/**
+ * @brief Sets what's sent each touch, or nil for none, and returns NO, changing
+ * nothing, if the selector isn't a method of the target which takes one object. The
+ * touchscreen's set up once it's attached with a target, and if it doesn't answer, it's
+ * still drawn, and this returns NO if it's attached.
+ * @param target What the message is sent to, which is retained, or nil.
+ * @param selector A method of the target which has an NXInputEvent as its one argument.
+ */
+- (BOOL)setTarget:(id)target selector:(SEL)selector;
 
 @end
