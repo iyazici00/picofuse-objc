@@ -14,6 +14,8 @@ Objective-C Framework for Event-Driven Embedded System Development
   displays and drawing
 * [Devices framework](https://mutablelogic.github.io/picofuse-objc/group__Devices.html):
   a class for each device, such as `SDLWindow`, `PimoroniPresto` or `LinuxInput`
+* [Network framework](https://mutablelogic.github.io/picofuse-objc/group__Network.html):
+  the Wi-Fi radio, scanning, joining networks, and an access point on a Pico
 
 Build it with `make doc`, which runs Doxygen in Docker and writes it to `doc/`.
 
