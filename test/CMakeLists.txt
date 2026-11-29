@@ -646,14 +646,16 @@ endif()
 # with the frameworks its CMakeLists.txt names with FRAMEWORKS. Installed, they're built
 # from the installation too, for a release (see .github/workflows/build.yaml). On a
 # host, helloworld runs.
-file(GLOB _examples LIST_DIRECTORIES true RELATIVE ${PROJECT_SOURCE_DIR}/examples
-     ${PROJECT_SOURCE_DIR}/examples/*)
+# They're found again, and each CMakeLists.txt read again, when either changes.
+file(GLOB _examples CONFIGURE_DEPENDS LIST_DIRECTORIES true
+     RELATIVE ${PROJECT_SOURCE_DIR}/examples ${PROJECT_SOURCE_DIR}/examples/*)
 foreach(_example IN LISTS _examples)
     set(_dir ${PROJECT_SOURCE_DIR}/examples/${_example})
     if(NOT EXISTS ${_dir}/main.m)
         continue()
     endif()
     set(_libraries picofuse-objc-foundation picofuse-objc-application)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_dir}/CMakeLists.txt)
     file(READ ${_dir}/CMakeLists.txt _cmake)
     if(_cmake MATCHES "FRAMEWORKS([A-Za-z ]+)\\)")
         string(REGEX MATCHALL "[A-Za-z]+" _frameworks "${CMAKE_MATCH_1}")
