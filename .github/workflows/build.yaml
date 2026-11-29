@@ -1,7 +1,7 @@
-# Builds picofuse and picofuse-objc into /opt/picofuse for each target, tests them
-# on the hosts, and builds the installed examples. A tag makes a release, with one
-# tarball for each target: each is a /opt/picofuse tree, and they can be unpacked
-# over each other.
+# Builds picofuse and picofuse-objc into /opt/picofuse on each host, for the host
+# and for each board in boards.txt, tests them on the host, and builds the installed
+# examples. Each host's tree, with picotool and testrunner, is packaged as one
+# tarball, and a tag makes a release with them.
 name: Build
 
 on:
@@ -13,38 +13,27 @@ on:
 
 env:
     # The picofuse commit which is built, bumped by hand
-    PICOFUSE_REF: 0c07f3b51b429dcfaa3f76e70eac133a0a8e2828
+    PICOFUSE_REF: fb59f5d49222398f4fe8f3a714afe7ddef069777
     PREFIX: /opt/picofuse
     LLVM_ARM_VERSION: 19.1.5
 
 jobs:
     build:
-        name: ${{ matrix.name }}
+        name: ${{ matrix.host }}
         runs-on: ${{ matrix.runner }}
         strategy:
             fail-fast: false
             matrix:
                 include:
-                    - name: linux-x86_64
+                    - host: linux-amd64
                       runner: ubuntu-24.04
-                    - name: linux-aarch64
+                      llvm: Linux-x86_64
+                    - host: linux-arm64
                       runner: ubuntu-24.04-arm
-                    - name: darwin-arm64
+                      llvm: Linux-AArch64
+                    - host: darwin-arm64
                       runner: macos-15
-                    - name: pico
-                      runner: ubuntu-24.04
-                      board: pico
-                    - name: pico_w
-                      runner: ubuntu-24.04
-                      board: pico_w
-                    - name: pico2
-                      runner: ubuntu-24.04
-                      board: pico2
-                    - name: pico2_w
-                      runner: ubuntu-24.04
-                      board: pico2_w
-        env:
-            PICO_BOARD: ${{ matrix.board }}
+                      llvm: Darwin-universal
         steps:
             - name: Check out picofuse-objc
               uses: actions/checkout@v6
@@ -62,60 +51,72 @@ jobs:
             - name: Install packages (Linux)
               if: runner.os == 'Linux'
               run: |
-                  sudo apt-get update -qq
-                  sudo apt-get install -y -qq build-essential cmake pkgconf python3 \
-                      gobjc libssl-dev libusb-1.0-0-dev
-                  if [ -n "$PICO_BOARD" ]; then
-                      sudo apt-get install -y -qq gcc-arm-none-eabi libnewlib-arm-none-eabi \
-                          libstdc++-arm-none-eabi-newlib
-                  fi
+                  sudo apt-get -o Acquire::Retries=5 update -qq
+                  sudo apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends \
+                      build-essential cmake pkgconf python3 gobjc libssl-dev libusb-1.0-0-dev \
+                      gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
 
             - name: Install packages (Mac)
               if: runner.os == 'macOS'
-              run: brew install gcc openssl@3 libusb pkgconf
+              run: |
+                  brew install gcc openssl@3 libusb pkgconf
+                  brew install --cask gcc-arm-embedded
 
             # Objective-C for a board is compiled with LLVM, and linked with the Arm GNU
             # toolchain
             - name: Install LLVM Embedded Toolchain for Arm
-              if: matrix.board != ''
               run: |
-                  name="LLVM-ET-Arm-${LLVM_ARM_VERSION}-Linux-x86_64"
-                  curl -fsSL -o /tmp/llvm.tar.xz \
-                      "https://github.com/ARM-software/LLVM-embedded-toolchain-for-Arm/releases/download/release-${LLVM_ARM_VERSION}/${name}.tar.xz"
-                  sudo tar -xJf /tmp/llvm.tar.xz -C /opt
+                  name="LLVM-ET-Arm-${LLVM_ARM_VERSION}-${{ matrix.llvm }}"
+                  url="https://github.com/ARM-software/LLVM-embedded-toolchain-for-Arm/releases/download/release-${LLVM_ARM_VERSION}"
+                  if [ "$RUNNER_OS" = macOS ]; then
+                      curl -fsSL -o /tmp/llvm.dmg "${url}/${name}.dmg"
+                      hdiutil attach -quiet -nobrowse -mountpoint /tmp/llvm /tmp/llvm.dmg
+                      sudo cp -R "/tmp/llvm/${name}" /opt/
+                      hdiutil detach -quiet /tmp/llvm
+                  else
+                      curl -fsSL -o /tmp/llvm.tar.xz "${url}/${name}.tar.xz"
+                      sudo tar -xJf /tmp/llvm.tar.xz -C /opt
+                  fi
                   echo "LLVM_ARM_TOOLCHAIN=/opt/${name}" >> "$GITHUB_ENV"
 
             - name: Make the prefix
               run: sudo mkdir -p "$PREFIX" && sudo chown "$(id -u):$(id -g)" "$PREFIX"
 
-            - name: Build and install picofuse
-              working-directory: picofuse
-              run: make install PREFIX="$PREFIX"
-
-            - name: Build and install picofuse-objc
-              working-directory: picofuse-objc
-              run: make install PREFIX="$PREFIX"
+            - name: Build and install for the host
+              run: |
+                  make -C picofuse install BUILD_DIR=build PREFIX="$PREFIX"
+                  make -C picofuse-objc install BUILD_DIR=build PREFIX="$PREFIX"
 
             - name: Test picofuse-objc
-              if: matrix.board == ''
               working-directory: picofuse-objc/build
               run: ctest --timeout 120 --output-on-failure
 
-            - name: Build the installed examples
+            - name: Build the installed examples for the host
               run: |
-                  cmake -S "$PREFIX/examples" -B build-examples \
-                      ${PICO_BOARD:+-D PICO_BOARD=$PICO_BOARD} \
-                      ${LLVM_ARM_TOOLCHAIN:+-D LLVM_ARM_TOOLCHAIN=$LLVM_ARM_TOOLCHAIN}
+                  cmake -S "$PREFIX/examples" -B build-examples
                   cmake --build build-examples
 
+            - name: Build and install for the boards
+              run: |
+                  grep -v '^#' picofuse-objc/boards.txt | while read -r board; do
+                      [ -n "$board" ] || continue
+                      echo "::group::$board"
+                      make -C picofuse install BUILD_DIR="build-$board" PICO_BOARD="$board" PREFIX="$PREFIX"
+                      make -C picofuse-objc install BUILD_DIR="build-$board" PICO_BOARD="$board" PREFIX="$PREFIX"
+                      cmake -S "$PREFIX/examples" -B "build-examples-$board" -D PICO_BOARD="$board" \
+                          -D LLVM_ARM_TOOLCHAIN="$LLVM_ARM_TOOLCHAIN"
+                      cmake --build "build-examples-$board"
+                      echo "::endgroup::"
+                  done
+
             - name: Package
-              run: tar -czf "picofuse-${{ matrix.name }}.tar.gz" -C "$(dirname "$PREFIX")" "$(basename "$PREFIX")"
+              run: tar -czf "picofuse-${{ matrix.host }}.tar.gz" -C "$(dirname "$PREFIX")" "$(basename "$PREFIX")"
 
             - name: Upload
               uses: actions/upload-artifact@v4
               with:
-                  name: picofuse-${{ matrix.name }}
-                  path: picofuse-${{ matrix.name }}.tar.gz
+                  name: picofuse-${{ matrix.host }}
+                  path: picofuse-${{ matrix.host }}.tar.gz
                   retention-days: 7
 
     release:
