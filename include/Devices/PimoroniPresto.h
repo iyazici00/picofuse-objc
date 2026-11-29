@@ -24,6 +24,11 @@ typedef enum {
  * system clock changes the clock of peripherals such as UARTs, SPI and PWM, so make it
  * before they're set up.
  *
+ * The display runs from interrupts on the core which makes it, which only that core
+ * can stop, so the Presto, and its backlight, which retains it, must be released on
+ * the same core, or picofuse panics. An application with one worker, as by default,
+ * always is.
+ *
  * \headerfile PimoroniPresto.h Devices/Devices.h
  */
 @interface PimoroniPresto : NXDisplay {

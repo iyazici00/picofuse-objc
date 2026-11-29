@@ -17,7 +17,9 @@
 // The Presto owns its display, so it's freed with the Presto
 - (id)initWithSize:(uint16_t)size rotation:(uint16_t)rotation clock:(PimoroniPrestoClock)clock {
   dev_presto_t *presto = NULL;
-  if (size == 240 || size == 480) {
+  if ((size == 240 || size == 480) &&
+      (clock == PimoroniPrestoClockKeep || clock == PimoroniPrestoClock150MHz ||
+       clock == PimoroniPrestoClock200MHz)) {
     dev_presto_config_t config = {
         .size = size == 480 ? dev_presto_size_480 : dev_presto_size_240,
         .rotation = rotation,

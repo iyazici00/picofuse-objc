@@ -14,6 +14,7 @@
 #define SQUARE 24
 #define SPEED 0.15f  // pixels a millisecond, across and down
 #define TICK_MS 5     // how often it's moved, by the time since it last was
+#define MAX_MS 100    // the most time a move is for, so it can't pass an edge and back
 #define REST_MS 2000 // how long it stays where it's let go
 #define CURSOR 6      // a mouse's pointer, where it hovers
 
@@ -136,7 +137,7 @@ static BOOL _bounce(float *position, float *velocity, float limit) {
 - (void)move:(NXTimer *)timer {
   (void)timer;
   uint64_t now = sys_timestamp_ms();
-  float ms = (float)(now - _moved);
+  float ms = (float)(now - _moved > MAX_MS ? MAX_MS : now - _moved);
   _moved = now;
   if (_held || now < _rest) {
     return; // it's being moved, or resting where it was let go
