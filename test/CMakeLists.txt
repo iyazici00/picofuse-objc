@@ -527,6 +527,13 @@ objc_test(foundation_039
     LIBRARIES picofuse-objc-foundation
 )
 
+# NXColor: made from parts, hexadecimal and picofuse's colors, its parts, opacity,
+# equality and description
+objc_test(foundation_040
+    foundation_040/main.m
+    LIBRARIES picofuse-objc-foundation
+)
+
 ###############################################################################
 # Application
 
