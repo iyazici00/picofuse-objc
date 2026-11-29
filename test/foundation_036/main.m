@@ -294,6 +294,15 @@ static void decoding(void) {
   test_assert([[a objectAtIndex:3] boolValue]);
   test_assert([a objectAtIndex:4] == [NXNull nullValue]);
   test_assert_strequal([[map objectForKey:@"b"] cStr], "\xC3\xA9\n");
+
+  // A character above U+FFFF, from a UTF-16 surrogate pair or UTF-8, which is how it's
+  // written. A lone surrogate, or a high one and something else, isn't one.
+  test_assert_strequal([decode(Nil, "\"\\uD83D\\uDE00!\"") cStr], "\xF0\x9F\x98\x80!");
+  test_assert_strequal([decode(Nil, "\"\xF0\x9F\x98\x80\"") cStr], "\xF0\x9F\x98\x80");
+  expect_json(@"\xF0\x9F\x98\x80", "\"\xF0\x9F\x98\x80\"");
+  expect_failure(Nil, "\"\\uD83D\"");
+  expect_failure(Nil, "\"\\uDE00\"");
+  expect_failure(Nil, "\"\\uD83D\\u0041\"");
   test_assert([decode(Nil, "18446744073709551615") unsignedInt64Value] == UINT64_MAX);
   test_assert([decode(Nil, "1e2") float64Value] == 100);
 
