@@ -4,11 +4,10 @@
 // application with status 0. Then its target changed on its first key, while its next
 // key and a quit are queued: the next key goes to the new target, and the quit still
 // quits. Where there's no SDL, as on a Pico, it's only a window which can't be made.
-#define SDL_MAIN_HANDLED // so SDL doesn't rename main
 #include <Devices/Devices.h>
 #include <test/test.h>
 #if !defined(SYSTEM_NAME_PICO)
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #endif
 
 @interface Listener : NXObject <NXApplicationDelegate> {
@@ -43,18 +42,20 @@
 
 #if !defined(SYSTEM_NAME_PICO)
 static void push(SDL_Event event) {
-  test_assert(SDL_PushEvent(&event) == 1);
+  test_assert(SDL_PushEvent(&event));
 }
 
 static void key(Uint32 type, SDL_Scancode scancode) {
   SDL_Event event = {.type = type};
-  event.key.keysym.scancode = scancode;
+  event.key.scancode = scancode;
+  event.key.down = type == SDL_EVENT_KEY_DOWN;
   push(event);
 }
 
-static void button(Uint32 type, Sint32 x, Sint32 y) {
+static void button(Uint32 type, float x, float y) {
   SDL_Event event = {.type = type};
   event.button.button = SDL_BUTTON_LEFT;
+  event.button.down = type == SDL_EVENT_MOUSE_BUTTON_DOWN;
   event.button.x = x;
   event.button.y = y;
   push(event);
@@ -64,23 +65,23 @@ static void button(Uint32 type, Sint32 x, Sint32 y) {
   (void)application;
   (void)reset;
   SDL_PumpEvents();
-  SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT); // the window's own
-  key(SDL_KEYDOWN, SDL_SCANCODE_LSHIFT);
-  key(SDL_KEYDOWN, SDL_SCANCODE_A);
-  key(SDL_KEYUP, SDL_SCANCODE_A);
-  key(SDL_KEYUP, SDL_SCANCODE_LSHIFT);
-  button(SDL_MOUSEBUTTONDOWN, 3, 4);
-  SDL_Event motion = {.type = SDL_MOUSEMOTION};
+  SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST); // the window's own
+  key(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_LSHIFT);
+  key(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_A);
+  key(SDL_EVENT_KEY_UP, SDL_SCANCODE_A);
+  key(SDL_EVENT_KEY_UP, SDL_SCANCODE_LSHIFT);
+  button(SDL_EVENT_MOUSE_BUTTON_DOWN, 3, 4);
+  SDL_Event motion = {.type = SDL_EVENT_MOUSE_MOTION};
   motion.motion.state = SDL_BUTTON_LMASK;
   motion.motion.x = 5;
   motion.motion.y = 6;
   push(motion);
-  button(SDL_MOUSEBUTTONUP, 5, 6);
-  SDL_Event hover = {.type = SDL_MOUSEMOTION};
+  button(SDL_EVENT_MOUSE_BUTTON_UP, 5, 6);
+  SDL_Event hover = {.type = SDL_EVENT_MOUSE_MOTION};
   hover.motion.x = 7;
   hover.motion.y = 8;
   push(hover); // with nothing pressed
-  SDL_Event quit = {.type = SDL_QUIT};
+  SDL_Event quit = {.type = SDL_EVENT_QUIT};
   push(quit);
 }
 #endif
@@ -111,10 +112,10 @@ static void button(Uint32 type, Sint32 x, Sint32 y) {
   (void)application;
   (void)reset;
   SDL_PumpEvents();
-  SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
-  key(SDL_KEYDOWN, SDL_SCANCODE_A);
-  key(SDL_KEYDOWN, SDL_SCANCODE_B);
-  SDL_Event quit = {.type = SDL_QUIT};
+  SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+  key(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_A);
+  key(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_B);
+  SDL_Event quit = {.type = SDL_EVENT_QUIT};
   push(quit);
 }
 #endif
