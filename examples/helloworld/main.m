@@ -1,19 +1,8 @@
-// Prints "Hello world" when the application starts, then quits
+#include "HelloWorld.m"
 #include <Application/Application.h>
 
-@interface HelloWorld : NXObject <NXApplicationDelegate>
-@end
-
-@implementation HelloWorld
-
-- (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
-  (void)reset;
-  NXLog(@"Hello world");
-  [application terminateWithStatus:0];
-}
-
-@end
-
+// Bootstrap the application, with stdio over USB on the pico
 int main(int argc, char *argv[]) {
-  return NXApplicationMain(argc, argv, NXApplicationFeatureStdioUSB, [HelloWorld class]);
+  return NXApplicationMain(argc, argv, NXApplicationFeatureStdioUSB,
+                           [HelloWorld class]);
 }
