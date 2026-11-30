@@ -61,6 +61,21 @@
   [super dealloc];
 }
 
+// What to check when the display it's built for can't be had
+#if BOUNCE_DISPLAY_SDL
+#define NO_DISPLAY                                                                     \
+  "Can't open a window with SDL: picofuse may be built without SDL2, which needs "     \
+  "SDL2 installed when it's built, or SDL couldn't start, as without a window system"
+#elif BOUNCE_DISPLAY_DRM
+#define NO_DISPLAY                                                                     \
+  "Can't open the screen with DRM: it needs a /dev/dri/card device it can open, as "   \
+  "root or in the video group, which no window system is using"
+#elif BOUNCE_DISPLAY_PRESTO
+#define NO_DISPLAY "Can't start the Presto's display: is this a Pimoroni Presto?"
+#elif BOUNCE_DISPLAY_DISPLAYPACK
+#define NO_DISPLAY "Can't find a Pimoroni Pico Display Pack: is one fitted?"
+#endif
+
 // The display it's built for, which is all that's linked, with its own keyboard and
 // mouse, or touchscreen, if it has them, sent to the target
 + (NXDisplay *)displayWithRotation:(uint16_t)rotation target:(id)target {
@@ -92,8 +107,13 @@
   (void)reset;
   uint16_t rotation = (uint16_t)[[[application flags] objectForKey:@"rotate"] unsignedInt32Value];
   _display = [[[self class] displayWithRotation:rotation target:self] retain];
-  if (_display == nil || ![application attachDisplay:_display]) {
-    NXLog(@"There's no display");
+  if (_display == nil) {
+    NXLog(@"%s", NO_DISPLAY);
+    [application terminateWithStatus:1];
+    return;
+  }
+  if (![application attachDisplay:_display]) {
+    NXLog(@"Can't attach the display to the application");
     [application terminateWithStatus:1];
     return;
   }
