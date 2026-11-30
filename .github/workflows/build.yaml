@@ -3,7 +3,8 @@
 # examples. Each host's tree, with picotool and testrunner, is packaged as one
 # tarball. It runs when a release is published, and uploads them to it, or by hand,
 # when they're kept as the run's artifacts. picofuse is built at the same tag or
-# branch as this, so a release v1.2.3 needs a picofuse tag v1.2.3.
+# branch as this, so a release v1.2.3 needs a picofuse tag v1.2.3. A host's build has
+# SDL, and on Linux, DRM and Wi-Fi.
 name: Build
 
 on:
@@ -62,6 +63,7 @@ jobs:
                       sudo apt-get -o Acquire::Retries=5 update -qq &&
                       sudo apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends \
                           build-essential cmake pkgconf python3 gobjc libssl-dev libusb-1.0-0-dev \
+                          libsdl2-dev linux-libc-dev libsystemd-dev \
                           gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib &&
                       exit 0
                       echo "Attempt $attempt failed, trying again in a minute"
@@ -72,7 +74,7 @@ jobs:
             - name: Install packages (Mac)
               if: runner.os == 'macOS'
               run: |
-                  brew install gcc openssl@3 libusb pkgconf
+                  brew install gcc openssl@3 libusb pkgconf sdl2-compat
                   brew install --cask gcc-arm-embedded
 
             # Objective-C for a board is compiled with LLVM, and linked with the Arm GNU
@@ -95,6 +97,8 @@ jobs:
             - name: Make the prefix
               run: sudo mkdir -p "$PREFIX" && sudo chown "$(id -u):$(id -g)" "$PREFIX"
 
+            # With SDL, DRM on Linux, and Wi-Fi on Linux, whose libraries are installed
+            # above: picofuse warns if one isn't found, and leaves it out
             - name: Build and install for the host
               run: |
                   make -C picofuse install BUILD_DIR=build PREFIX="$PREFIX"
