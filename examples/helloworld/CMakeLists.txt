@@ -19,4 +19,7 @@ include("${PICOFUSE_PREFIX}/cmake/picofuse_objc.cmake")
 
 project(helloworld C)
 
-picofuse_objc_executable(NAME helloworld SOURCES main.m)
+picofuse_objc_executable(
+    NAME helloworld
+    SOURCES main.m HelloWorld.m
+)
