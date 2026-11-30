@@ -151,6 +151,9 @@ test_main(0) {
   // Shift and A, with A shifted, then the mouse
   NXArray *events = listener->events;
   sys_printf("[devices_002] %u events\n", (unsigned)[events count]);
+  for (NXInputEvent *event in events) {
+    sys_printf("[devices_002]   %s\n", [[event description] cStr]);
+  }
   test_assert([events count] == 8);
   NXKeyEvent *shift = [events objectAtIndex:0];
   NXKeyEvent *a = [events objectAtIndex:1];
