@@ -64,8 +64,8 @@
 // What to check when the display it's built for can't be had
 #if BOUNCE_DISPLAY_SDL
 #define NO_DISPLAY                                                                     \
-  "Can't open a window with SDL: picofuse may be built without SDL2, which needs "     \
-  "SDL2 installed when it's built, or SDL couldn't start, as without a window system"
+  "Can't open a window with SDL: picofuse may be built without SDL3, which needs "     \
+  "SDL3 installed when it's built, or SDL couldn't start, as without a window system"
 #elif BOUNCE_DISPLAY_DRM
 #define NO_DISPLAY                                                                     \
   "Can't open the screen with DRM: it needs a /dev/dri/card device it can open, as "   \

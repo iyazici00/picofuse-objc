@@ -45,7 +45,7 @@ For a Pico board, add `-D PICO_BOARD=pico_w` or another board. That makes `build
     -c "program build-examples/helloworld/helloworld.elf verify reset exit"
   ```
 
-bounce in a window needs SDL2 where it's built and run, as picofuse's display libraries link it: `brew install sdl2-compat` on a Mac, or `sudo apt install libsdl2-dev` on Debian or Ubuntu. Without it, building every example fails at bounce, so build the others one by one.
+bounce in a window needs SDL3 where it's built and run, as picofuse's display libraries link it: `brew install sdl3` on a Mac, `sudo apt install libsdl3-dev` on Debian trixie or Ubuntu 26.04, or `sudo dnf install SDL3-devel` on Fedora. Without it, building every example fails at bounce, so build the others one by one.
 
 The examples in an installation are built against that installation, wherever it was unpacked. Copied elsewhere, they're built against `/opt/picofuse`, unless `-D PICOFUSE_PREFIX` names another. On a Mac, GCC comes from Homebrew, or set `-D CMAKE_C_COMPILER` to use another compiler.
 

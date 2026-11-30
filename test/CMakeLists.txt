@@ -610,12 +610,12 @@ if(CMAKE_CROSSCOMPILING)
         LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
     )
 else()
-    pkg_check_modules(TEST_SDL2 QUIET IMPORTED_TARGET sdl2)
-    if(TEST_SDL2_FOUND)
+    pkg_check_modules(TEST_SDL3 QUIET IMPORTED_TARGET sdl3)
+    if(TEST_SDL3_FOUND)
         objc_test(devices_002
             devices_002/main.m
             LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
-                      PkgConfig::TEST_SDL2
+                      PkgConfig::TEST_SDL3
         )
     endif()
 endif()
