@@ -3,8 +3,8 @@
 # examples. Each host's tree, with picotool and testrunner, is packaged as one
 # tarball. It runs when a release is published, and uploads them to it, or by hand,
 # when they're kept as the run's artifacts. picofuse is built at the same tag or
-# branch as this, so a release v1.2.3 needs a picofuse tag v1.2.3. A host's displays
-# are required: SDL on both, and DRM on Linux.
+# branch as this, so a release v1.2.3 needs a picofuse tag v1.2.3. A host's build has
+# SDL, and on Linux, DRM and Wi-Fi.
 name: Build
 
 on:
@@ -63,7 +63,7 @@ jobs:
                       sudo apt-get -o Acquire::Retries=5 update -qq &&
                       sudo apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends \
                           build-essential cmake pkgconf python3 gobjc libssl-dev libusb-1.0-0-dev \
-                          libsdl2-dev linux-libc-dev \
+                          libsdl2-dev linux-libc-dev libsystemd-dev \
                           gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib &&
                       exit 0
                       echo "Attempt $attempt failed, trying again in a minute"
@@ -97,10 +97,11 @@ jobs:
             - name: Make the prefix
               run: sudo mkdir -p "$PREFIX" && sudo chown "$(id -u):$(id -g)" "$PREFIX"
 
-            # A release has a host's displays, or doesn't build: SDL, and DRM on Linux
+            # With SDL, DRM on Linux, and Wi-Fi on Linux, whose libraries are installed
+            # above: picofuse warns if one isn't found, and leaves it out
             - name: Build and install for the host
               run: |
-                  make -C picofuse install BUILD_DIR=build PREFIX="$PREFIX" PICOFUSE_REQUIRE_DISPLAYS=ON
+                  make -C picofuse install BUILD_DIR=build PREFIX="$PREFIX"
                   make -C picofuse-objc install BUILD_DIR=build PREFIX="$PREFIX"
 
             - name: Test picofuse-objc
