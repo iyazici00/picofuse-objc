@@ -8,4 +8,4 @@ site:
       path: tutorial
       default: true
       content:
-        directory: ./
+        directory: ./tutorial
